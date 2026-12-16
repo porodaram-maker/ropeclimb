@@ -91,7 +91,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <button data-m="puzzle">꿈 탈출<small>물리 협동 퍼즐</small></button>
       <button data-m="battle">뿅망치 배틀<small>3승 먼저</small></button>
       <button data-m="stock">스톡 배틀<small>목숨 3개</small></button>
-      <button data-m="bomb">폭탄 돌리기<small>폭탄 떠넘기기</small></button>
+      <button data-m="bomb">폭탄 돌리기<small>떨어짐 없음 · 폭탄 든 사람 대쉬</small></button>
     </div>
     <div class="note" style="text-align:left;margin-bottom:-4px">맵</div>
     <div class="modes" id="lMaps"></div>
@@ -301,25 +301,43 @@ const CLIMB_MAPS = {
     fog:['#6a2618','#c9925f','#9dc6e8','#3b4a8c'],
     sky:[[.55,.12,.05],[.18,.04,.08],[.95,.62,.38],[.35,.55,.85],[.75,.88,1],[.12,.25,.6],[.55,.45,.85],[.02,.02,.1]],
     lava:[[.45,.03,0],[1,.45,.05],[1,.9,.4]], lavaName:'용암', spire:'#2b2030', ring:'#ffb347', rock:'#3b2e3a', start:['#4a3530','#8a5a44'],
-    pools:[['hop','hop','beam','wall','pad','hop','beam','wall'],['hop','mover','blink','spinner','wall','beam','pad','mover'],['ice','wind','blink','hop','mover','spinner','wall','wind'],['hopN','wind','blink','spinner','wall','ice','mover']]},
+    force:{1:'coop', 2:'cannon'}, pools:[['hop','pad','wall','cannon','beam','hop'],['mover','spinner','cannon','wall','hop','beam'],['blink','wind','cannon','spinner','wall'],['hopN','wind','blink','cannon','wall']]},
   ice:{name:'얼음 봉우리', desc:'미끄러운 얼음과 돌풍 · 160m', seed:770077, H:160, zones:['눈 덮인 기슭','얼음 동굴','정상'],
     body:['#5b7083','#8fb3cf','#d9ecfb','#7d93d8'], cap:['#ffffff','#eef8ff','#ffffff','#e6eeff'],
     fog:['#35506a','#9cc2df','#d6ebfa','#6e82c6'],
     sky:[[.35,.48,.62],[.08,.14,.26],[.7,.84,.95],[.3,.5,.8],[.85,.93,1],[.2,.35,.7],[.6,.6,.9],[.03,.03,.12]],
     lava:[[.02,.12,.25],[.1,.45,.7],[.7,.95,1]], lavaName:'얼음물', spire:'#9bb7cf', ring:'#bfe9ff', rock:'#8ea4b8', start:['#6b8196','#ffffff'],
-    pools:[['hop','ice','beam','wall','hop','ice','pad'],['ice','wind','wall','blink','hop','beam'],['wind','ice','hopN','spinner','wall','wind'],['ice','wind','hopN','blink','wall','ice']]},
+    force:{1:'coop', 2:'heavy'}, pools:[['hop','ice','beam','crumble','wall'],['ice','wind','crumble','wall','beam'],['wind','ice','hopN','crumble','beam'],['ice','wind','crumble','blink','wall']]},
   toy:{name:'장난감 공장', desc:'움직이는 발판과 회전 막대 천국 · 160m', seed:424242, H:160, zones:['블록 창고','컨베이어 라인','정상'],
     body:['#e63946','#457b9d','#2a9d8f','#9b5de5'], cap:['#ffd23f','#f1faee','#ffb4d8','#fee440'],
     fog:['#ffb4a2','#bde0fe','#caffbf','#cdb4db'],
     sky:[[1,.75,.7],[.55,.4,.8],[.75,.9,1],[.4,.6,.95],[.85,1,.85],[.3,.7,.6],[.95,.8,1],[.35,.2,.55]],
     lava:[[.1,.4,.05],[.45,.9,.2],[.85,1,.5]], lavaName:'초록 슬라임', spire:'#ff70a6', ring:'#fee440', rock:'#ffafcc', start:['#3d5a80','#ffd23f'],
-    pools:[['hop','mover','pad','hop','blink','wall'],['mover','spinner','blink','pad','mover','hop'],['spinner','blink','mover','pad','wind','hopN'],['blink','spinner','mover','hopN','pad','wall']]},
+    force:{1:'heavy', 2:'coop'}, pools:[['conv','pad','mover','hop','spinner'],['conv','spinner','ram','pad','mover'],['conv','ram','blink','mover','pad'],['ram','conv','spinner','blink','pad']]},
+  jungle:{name:'정글 사원', desc:'무너지는 돌다리 + 통나무 망치 · 170m', seed:13131, H:170, zones:['덩굴 숲','무너진 신전','황금 제단'],
+    body:['#3b5d3a','#6b705c','#a68a64','#4a5d23'], cap:['#90be6d','#cb997e','#ffd166','#b5e48c'],
+    fog:['#24452a','#7a8f5c','#c9b37e','#3c5a3a'],
+    sky:[[.3,.55,.35],[.08,.2,.1],[.75,.85,.55],[.3,.55,.4],[.95,.85,.55],[.4,.45,.3],[.6,.75,.5],[.05,.1,.05]],
+    lava:[[.05,.2,.05],[.3,.55,.1],[.7,.9,.3]], lavaName:'늪', spire:'#4a3f35', ring:'#ffd166', rock:'#5c6b4a', start:['#5a4632','#90be6d'],
+    force:{1:'coop', 2:'heavy'}, pools:[['hop','crumble','beam','wall','ram'],['ram','crumble','wall','beam','hop'],['ram','crumble','hopN','wall','beam'],['crumble','ram','hopN','wall']]},
+  factory:{name:'로봇 공장', desc:'컨베이어 · 대포 · 펀치 블록 · 180m', seed:5150, H:180, zones:['조립 라인','용광로','관제탑'],
+    body:['#495057','#6c757d','#343a40','#5c677d'], cap:['#ffd60a','#ff6b35','#4cc9f0','#f72585'],
+    fog:['#2b2d42','#5c4d3c','#3a506b','#1c2541'],
+    sky:[[.4,.4,.45],[.1,.1,.15],[.85,.5,.3],[.3,.2,.25],[.5,.7,.9],[.15,.2,.35],[.6,.4,.8],[.05,.02,.1]],
+    lava:[[.4,.1,0],[1,.55,.1],[1,.95,.5]], lavaName:'쇳물', spire:'#343a40', ring:'#ffd60a', rock:'#495057', start:['#343a40','#ffd60a'],
+    force:{1:'heavy', 2:'coop'}, pools:[['conv','mover','hop','cannon'],['conv','cannon','blink','mover','ram'],['conv','ram','cannon','blink'],['cannon','conv','ram','blink']]},
+  sky:{name:'구름 놀이공원', desc:'트램펄린 · 대포 · 돌풍 · 170m', seed:8080, H:170, zones:['솜사탕 광장','회전 그네','하늘 성'],
+    body:['#ffafcc','#bde0fe','#cdb4db','#a2d2ff'], cap:['#ffffff','#fff1e6','#ffc8dd','#ffffff'],
+    fog:['#ffd6e7','#cde7ff','#e9d5ff','#9fb7ff'],
+    sky:[[1,.8,.9],[.6,.7,1],[.8,.9,1],[.5,.6,1],[1,.9,.95],[.6,.5,.9],[.85,.8,1],[.2,.2,.5]],
+    lava:[[.9,.6,.8],[1,.8,.9],[1,1,1]], lavaName:'솜사탕 구름', spire:'#ffc8dd', ring:'#ffffff', rock:'#ffe5ec', start:['#cdb4db','#ffffff'],
+    force:{1:'coop', 2:'heavy'}, pools:[['pad','hop','mover','cannon'],['pad','spinner','wind','cannon','mover'],['wind','pad','blink','spinner','cannon'],['wind','cannon','pad','blink','hopN']]},
 };
 let mapId = 'volcano', MAP = CLIMB_MAPS.volcano;
 function zoneOf(y){ const H = SUMMIT_H; return y < H*0.25 ? 0 : y < H*0.55 ? 1 : y < H*0.85 ? 2 : 3; }
 function buildCourse(M){
   const r = rng(M.seed), R = (a,b) => a + (b-a)*r();
-  const boxes = [], feathers = [], rests = [], winds = [], bananas = [], signs = [], fakes = [];
+  const boxes = [], feathers = [], rests = [], winds = [], bananas = [], signs = [], fakes = [], plates = [];
   const B = o => { const b = Object.assign({ry:0, kind:'plat', dyn:null}, o); b.z0 = zoneOf(b.y + b.hy); boxes.push(b); return b; };
   B({x:0, y:-1, z:0, hx:15, hy:1, hz:15, kind:'start'});
   // cursor: top-centre of current platform, half extent along dir
@@ -363,6 +381,29 @@ function buildCourse(M){
     spinner(){ const t = diff(); const b = next(1.8, 0.4, 3.0, 'plat');
       B({x:b.x, y:cur.y+0.45, z:b.z, hx:2.85, hy:0.25, hz:0.22, ry:0, kind:'spin', dyn:{type:'spin', w:(r()<0.5?-1:1)*(1.4 + t*1.2), ph:r()*6}}); },
     ice(){ for (let i=0;i<3;i++) next(R(1.7, 2.4), R(0, 0.5), R(1.3, 1.7), 'ice'); next(1.6, 0.4, 1.4); },
+    conv(){ const t = diff(), L = R(7, 9.5), v = 2.6 + t*1.8, sgn = r() < 0.25 ? 1 : -1;
+      steer(); const [dx,dz] = dir(), dd = cur.s + 1.2 + L/2;
+      const b = B({x:cur.x+dx*dd, y:cur.y+0.2-0.3, z:cur.z+dz*dd, hx:L/2, hy:0.3, hz:0.75, ry:phi, kind:'conv', conv:[dx*v*sgn, dz*v*sgn], cv:v*sgn});
+      cur.x=b.x; cur.z=b.z; cur.y += 0.2; cur.s=L/2; next(1.2, 0.3, 1.4); },
+    cannon(){ const t = diff(); const b = next(1.6, 0.3, 1.2, 'cannon'); const gap = R(7.5, 10) + t*2, rise = R(1.5, 4);
+      const tb = next(gap, rise, 1.8); b.target = [tb.x, cur.y + 0.1, tb.z]; b.flight = 1.05 + gap*0.02; },
+    crumble(){ const n = 4 + Math.floor(r()*2); for (let i=0;i<n;i++) next(R(1.3, 2.0), R(0, 0.5), R(0.9, 1.25), 'crumble', {dyn:{type:'crumble'}}); next(1.6, 0.3, 1.5); },
+    ram(){ const t = diff(), L = R(8, 10); steer(); const [dx,dz] = dir(), dd = cur.s + 1.0 + L/2;
+      const b = B({x:cur.x+dx*dd, y:cur.y-0.3, z:cur.z+dz*dd, hx:L/2, hy:0.3, hz:1.0, ry:phi, kind:'plat'});
+      const px = -dz, pz = dx, n = 2 + (t > 0.4 ? 1 : 0);
+      for (let i=0;i<n;i++){ const u = (i+1)/(n+1)*L - L/2, cx = b.x + dx*u, cz = b.z + dz*u;
+        B({x:cx + px*2.6, y:cur.y+0.75, z:cz + pz*2.6, hx:0.35, hy:0.75, hz:0.8, ry:phi, kind:'ram', dyn:{type:'move', a:[cx + px*2.8, cz + pz*2.8], b:[cx - px*2.8, cz - pz*2.8], per:2.4 - t*0.5 + r()*0.4, ph:r()*6}}); }
+      cur.x=b.x; cur.z=b.z; cur.s=L/2; next(1.1, 0.3, 1.4); },
+    coop(){ const a = next(1.8, 0.4, 2.0, 'plat'); const pi = plates.length; plates.push({x:a.x, y:cur.y, z:a.z, r:0.9, heavy:false, i:pi});
+      steer(); const [dx,dz] = dir(), L = 6.4, dd = cur.s + L/2;
+      const br = B({x:cur.x+dx*dd, y:cur.y-0.15, z:cur.z+dz*dd, hx:L/2, hy:0.15, hz:0.7, ry:phi, kind:'bridge', dyn:{type:'bridge', pl:pi}});
+      cur.x = br.x; cur.z = br.z; cur.s = L/2; next(0.05, 0.2, 1.6); signs.push({x:a.x, y:a.y + a.hy, z:a.z, t:'발판을 밟는 동안만 다리가 생겨요'}); },
+    heavy(){ const a = next(1.8, 0.4, 2.2, 'plat'); const pi = plates.length; plates.push({x:a.x, y:cur.y, z:a.z, r:1.2, heavy:true, i:pi});
+      steer(); const [dx,dz] = dir(), L = 6, dd = cur.s + 0.9 + L/2;
+      const b = B({x:cur.x+dx*dd, y:cur.y-0.4, z:cur.z+dz*dd, hx:L/2, hy:0.4, hz:1.6, ry:phi, kind:'plat'});
+      B({x:b.x - dx*0.5, y:cur.y+1.6, z:b.z - dz*0.5, hx:0.3, hy:1.6, hz:1.7, ry:phi, kind:'gate', dyn:{type:'gate', pl:pi}});
+      B({x:b.x - dx*0.5, y:cur.y+4.2, z:b.z - dz*0.5, hx:0.3, hy:1.0, hz:1.7, ry:phi, kind:'plat'});
+      cur.x = b.x; cur.z = b.z; cur.s = L/2; signs.push({x:a.x, y:a.y + a.hy, z:a.z, t:'둘이 같이 밟아야 문이 열려요'}); },
     wind(){ const t = diff(), L = R(6, 8);
       steer(); const [dx,dz] = dir(), dd = cur.s + 1.1 + L/2;
       const b = B({x:cur.x+dx*dd, y:cur.y-0.15, z:cur.z+dz*dd, hx:L/2, hy:0.15, hz:0.32 - t*0.06, ry:phi, kind:'beam'});
@@ -385,6 +426,7 @@ function buildCourse(M){
   const H = M.H, pools = [H*0.24, H*0.54, H*0.84, H-3].map((top, i) => ({top, pool:M.pools[i]}));
   let last = '';
   pools.forEach((z, zi) => {
+    if (M.force && M.force[zi]){ SEG[M.force[zi]](); extras(); }
     while (cur.y < z.top){
       let k; do { k = z.pool[Math.floor(r()*z.pool.length)]; } while (k === last); last = k;
       if (k === 'hopN') SEG.hop(true); else SEG[k]();
@@ -396,7 +438,7 @@ function buildCourse(M){
   });
   const sb = next(2.2, 0.8, 4.2, 'summit');
   const spawns = [0, 1, 2, 3].map(i => { const a = -0.5 + i*0.22; return [Math.cos(a)*11.5, 0, Math.sin(a)*11.5]; });
-  return {boxes, feathers, rests, winds, bananas, signs, fakes, spawns, summit:{x:sb.x, y:cur.y, z:sb.z}};
+  return {boxes, feathers, rests, winds, bananas, signs, fakes, plates, spawns, summit:{x:sb.x, y:cur.y, z:sb.z}};
 }
 let C = null, dynBoxes = [];
 function updateDyn(T){
@@ -405,6 +447,9 @@ function updateDyn(T){
     if (d.type === 'move'){ const u = (1 - Math.cos((T + d.ph) * 2*Math.PI / d.per))/2; b.x = d.a[0] + (d.b[0]-d.a[0])*u; b.z = d.a[1] + (d.b[1]-d.a[1])*u; }
     else if (d.type === 'spin'){ b.ry = (T + d.ph) * d.w; }
     else if (d.type === 'orbit'){ const a = (T + d.ph) * d.w; b.x = Math.cos(a)*d.r; b.z = Math.sin(a)*d.r; }
+    else if (d.type === 'crumble'){ if (b.crT){ const e = T - b.crT; b.shake = e < 0.8; b.off = e >= 0.8 && e < 4.5; if (e >= 4.5 || e < -1){ b.crT = null; b.off = false; b.shake = false; } } }
+    else if (d.type === 'bridge'){ const pl = C && C.plates && C.plates[d.pl]; b.off = !(pl && pl.active); b.warn = !!(pl && pl.active && !pl.on && pl.until - T < 0.8); }
+    else if (d.type === 'gate'){ const pl = C && C.plates && C.plates[d.pl]; b.off = !!(pl && pl.active); }
     else if (d.type === 'blink'){ const ph = ((T + d.ph) % d.per + d.per) % d.per; b.off = ph > d.on; b.warn = ph > d.on - 0.6 && !b.off; }
     if (b.px === undefined){ b.px = b.x; b.pz = b.z; b.pry = b.ry; }
   }
@@ -475,7 +520,7 @@ const lavaLight = new THREE.PointLight('#ff5a1f', 60, 60, 1.5); scene.add(lavaLi
 
 // course meshes
 const unit = new THREE.BoxGeometry(1,1,1);
-const kindCol = {climb:['#5c4a44','#8a7064'], ice:['#9fe3f5','#e8fbff'], pad:['#2a1a40','#ff3d7f'], rest:['#2a6f68','#7ae582'], summit:['#c9a227','#fff1a8'], beam:null, plat:null};
+const kindCol = {conv:['#3d405b','#f2cc8f'], cannon:['#22223b','#ff6b35'], climb:['#5c4a44','#8a7064'], ice:['#9fe3f5','#e8fbff'], pad:['#2a1a40','#ff3d7f'], rest:['#2a6f68','#7ae582'], summit:['#c9a227','#fff1a8'], beam:null, plat:null};
 const matCache = {};
 const mat = (c, extra={}) => matCache[c + JSON.stringify(extra)] ||= new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:0.85, flatShading:true}, extra));
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3(), UP = new THREE.Vector3(0,1,0);
@@ -500,9 +545,11 @@ function chickenHeads(g, b, r=0.42){
 }
 function dynMesh(b, group, tag){
   const g = new THREE.Group();
-  const col = b.kind==='mover' ? '#f4a261' : b.kind==='spin' ? '#ffe066' : '#8ce99a';
-  const m = new THREE.Mesh(unit, mat(col, b.kind==='blink' ? {emissive:'#1f6b2a', transparent:true} : {})); m.scale.set(b.hx*2, b.hy*2, b.hz*2); m.castShadow = m.receiveShadow = true; m.userData.tag = tag; g.add(m);
-  if (b.kind !== 'spin'){ const c = new THREE.Mesh(unit, mat('#ffffff', b.kind==='blink'?{transparent:true}:{})); c.scale.set(b.hx*2+0.08, 0.1, b.hz*2+0.08); c.position.y = b.hy; g.add(c); }
+  const col = b.kind==='mover' ? '#f4a261' : b.kind==='spin' ? '#ffe066' : b.kind==='ram' ? '#e63946' : b.kind==='crumble' ? '#c9a66b' : b.kind==='bridge' ? '#7ae5ff' : b.kind==='gate' ? '#9b5de5' : '#8ce99a';
+  const tr = b.kind==='blink' || b.kind==='bridge' || b.kind==='gate';
+  const m = new THREE.Mesh(unit, mat(col, tr ? {emissive:b.kind==='blink' ? '#1f6b2a' : col, emissiveIntensity:b.kind==='blink' ? 1 : 0.35, transparent:true, opacity:b.kind==='gate' ? 0.85 : 1} : {})); m.scale.set(b.hx*2, b.hy*2, b.hz*2); m.castShadow = m.receiveShadow = true; m.userData.tag = tag; g.add(m);
+  if (b.kind === 'ram'){ for (const s of [-1, 1]){ const st = new THREE.Mesh(unit, mat('#ffffff')); st.scale.set(b.hx*2 + 0.04, 0.18, b.hz*2 + 0.04); st.position.y = s*b.hy*0.45; g.add(st); } const f = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat('#ffd23f')); f.position.set(0, b.hy + 0.15, 0); g.add(f); }
+  else if (b.kind !== 'spin'){ const c = new THREE.Mesh(unit, mat(b.kind==='crumble' ? '#8d6e4a' : '#ffffff', tr?{transparent:true}:{})); c.scale.set(b.hx*2+0.08, 0.1, b.hz*2+0.08); c.position.y = b.hy; g.add(c); }
   else chickenHeads(g, b, b.hx > 3.5 ? 0.5 : 0.42);
   group.add(g); dynMeshes.push({b, g, m, tag}); raycastTargets.push(m);
 }
@@ -514,7 +561,10 @@ function spawnPad(group, x, y, z, i){
   const lab = labelSprite(`${i+1}P 스폰`, '#fff', 'rgba(0,0,0,.45)', 512, 1.6); lab.position.y = 2.6; g.add(lab);
   g.userData.spawn = true; group.add(g); return g;
 }
+const convTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 16; const x = c.getContext('2d'); x.fillStyle = '#3d405b'; x.fillRect(0, 0, 64, 16); x.fillStyle = '#f2cc8f'; for (let i=0;i<2;i++){ x.beginPath(); x.moveTo(i*32 + 6, 2); x.lineTo(i*32 + 18, 8); x.lineTo(i*32 + 6, 14); x.lineTo(i*32 + 12, 8); x.fill(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(4, 1); return t; })();
+const convMeshes = [];
 function buildCourseWorld(id){
+  convMeshes.length = 0;
   mapId = id; MAP = CLIMB_MAPS[id]; SUMMIT_H = MAP.H; C = buildCourse(MAP);
   clearGroup(courseGroup, 'course');
   const G = courseGroup, staticGroups = {};
@@ -529,6 +579,14 @@ function buildCourseWorld(id){
     const im = new THREE.InstancedMesh(unit, mat(col, k.startsWith('cap#ff3d7f') ? {emissive:'#ff3d7f', emissiveIntensity:0.6} : k.startsWith('cap#7ae582') ? {emissive:'#2a8a3a', emissiveIntensity:0.4} : {}), list.length);
     list.forEach((o, i) => { tmpQ.setFromAxisAngle(UP, -o.b.ry); tmpP.set(o.b.x, o.b.y + o.oy, o.b.z); tmpS.set(o.sx, o.sy, o.sz); tmpM.compose(tmpP, tmpQ, tmpS); im.setMatrixAt(i, tmpM); });
     im.castShadow = im.receiveShadow = true; im.userData.tag = 'course'; G.add(im); raycastTargets.push(im);
+  }
+  // co-op plates, conveyor stripes, cannons
+  for (const pl of C.plates){ const m = new THREE.Mesh(new THREE.CylinderGeometry(pl.r, pl.r, 0.1, 28), new THREE.MeshStandardMaterial({color:'#ff5a5f', emissive:'#ff5a5f', emissiveIntensity:0.45})); m.position.set(pl.x, pl.y + 0.05, pl.z); G.add(m); pl.mesh = m; pl.shown = ''; }
+  for (const b of C.boxes){
+    if (b.kind === 'conv'){ const m = new THREE.Mesh(unit, new THREE.MeshStandardMaterial({map:convTex, roughness:0.6})); m.scale.set(b.hx*2, 0.02, b.hz*2 - 0.1); m.position.set(b.x, b.y + b.hy + 0.07, b.z); m.rotation.y = -b.ry; m.userData.conv = b.cv; G.add(m); convMeshes.push(m); }
+    if (b.kind === 'cannon'){ const g = new THREE.Group(); const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 1.3, 14, 1, true), mat('#22223b', {side:THREE.DoubleSide})); brl.position.y = 0.7; const dx = b.target[0] - b.x, dz = b.target[2] - b.z, a = Math.atan2(dx, dz); g.rotation.y = a; brl.rotation.x = 0.55; g.add(brl);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.08, 8, 20), mat('#ff6b35')); ring.position.set(0, 1.2, 0.35); ring.rotation.x = Math.PI/2 + 0.55; g.add(ring); g.position.set(b.x, b.y + b.hy - 0.65, b.z); G.add(g);
+      const lab = labelSprite('대포 · 올라서면 쾅', '#fff', 'rgba(0,0,0,.5)', 512, 2); lab.position.set(b.x, b.y + b.hy + 2.3, b.z); G.add(lab); }
   }
   // handholds
   { const holds = [], rr = rng(9);
@@ -818,6 +876,7 @@ function fart(){ if (!actx) return; try { const t = actx.currentTime, o = actx.c
   f.type = 'lowpass'; f.frequency.value = 650; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
   o.connect(f).connect(g).connect(master || actx.destination); o.start(); l.start(); o.stop(t + 0.62); l.stop(t + 0.62); } catch(e){} }
 const boing = () => { sfx(180, 0.35, 'sine', 0.14, 3.5); setTimeout(() => sfx(1700, 0.1, 'square', 0.05, 1.5), 40); };
+function boom(){ sfx(70, 0.5, 'sawtooth', 0.18, 0.3); sfx(140, 0.25, 'square', 0.08, 0.5); }
 const squeak = () => { sfx(1600, 0.1, 'square', 0.06, 1.5); setTimeout(() => sfx(1900, 0.12, 'square', 0.05, 0.7), 90); };
 function bubble(id, text){ const cl = climbers[id]; if (!cl) return; if (cl.bub) cl.g.remove(cl.bub); const sp = labelSprite(text, '#111', 'rgba(255,255,255,.96)', 512, 2.4); sp.position.y = 2.95; cl.g.add(sp); cl.bub = sp; cl.bubT = 2.6; }
 const puffs = [];
@@ -949,7 +1008,7 @@ function step(dt, T){
     const n = remote[ch[j].id]; if (!n || n.tx === undefined) continue;
     const Lr = ROPE - (anch ? 0 : p.reel);
     const dx = n.x - p.x, dy = n.y - p.y, dz = n.z - p.z, d = Math.hypot(dx, dy, dz) || 1e-4;
-    if (d > ROPE*2.6) continue;
+    if (d > ROPE*1.9){ const k = (d - Lr)/d; if (!anch || d > ROPE*3){ p.x += dx*k; p.y += dy*k; p.z += dz*k; p.vx *= 0.5; p.vy = Math.max(p.vy, n.vy || 0); p.vz *= 0.5; } continue; }
     if (anch && !n.an && d > ROPE - 0.35 && n.y < p.y + 0.3){ p.hang = true; if (p.cl || p.br) p.st -= dt*0.2; }
     if (!anch && n.an && J && d > Lr - 0.4 && n.y > p.y && p.st > 0){ p.reel = Math.min(ROPE - 1.2, p.reel + dt*1.7); p.st -= dt*0.09; }
     if (d > Lr){
@@ -977,13 +1036,14 @@ function step(dt, T){
       p.y = top; if (p.vy < 0) p.vy = 0; p.onG = true; gb = b; continue;
     }
     if (p.vy > 0 && prevY + PH <= bot + 0.05){ p.y = bot - PH; p.vy = 0; continue; }
-    if (top - p.y < 0.4 && top - p.y > -0.06 && !p.cl && b.kind !== 'spin'){ p.y = top; p.vy = Math.max(0, p.vy); p.onG = true; gb = b; continue; }
+    if (top - p.y < 0.4 && top - p.y > -0.06 && !p.cl && b.kind !== 'spin' && b.kind !== 'ram' && b.kind !== 'gate'){ p.y = top; p.vy = Math.max(0, p.vy); p.onG = true; gb = b; continue; }
     let nlx, nlz, push;
     if (!inside){ const d = Math.sqrt(d2); nlx = ddx/d; nlz = ddz/d; push = PR - d; }
     else { const px = b.hx - Math.abs(lx) + PR, pz = b.hz - Math.abs(lz) + PR; if (px < pz){ nlx = Math.sign(lx)||1; nlz = 0; push = px; } else { nlx = 0; nlz = Math.sign(lz)||1; push = pz; } }
     const [nx, nz] = toW(nlx, nlz, b.ry);
     p.x += nx*push; p.z += nz*push;
     const vd = p.vx*nx + p.vz*nz; if (vd < 0){ p.vx -= vd*nx; p.vz -= vd*nz; }
+    if (b.kind === 'ram' && push > 0.02){ p.vx += nx*12; p.vz += nz*12; p.vy = Math.max(p.vy, 5); p.cl = null; if (!p.sqT || now() - p.sqT > 0.6){ p.sqT = now(); boing(); } }
     if (b.kind === 'spin' && push > 0.02){ p.vx += nx*7; p.vz += nz*7; p.vy = Math.max(p.vy, 4); if (!p.sqT || now() - p.sqT > 0.6){ p.sqT = now(); squeak(); } }
   }
   if (p.cl){ const w = p.cl; const want = PR + 0.04; const [cx, cz] = w.c; p.x = w.b.x + cx + w.n[0]*want; p.z = w.b.z + cz + w.n[1]*want; p.onG = false; }
@@ -994,6 +1054,10 @@ function step(dt, T){
   if (p.onG){
     p.ice = gb.kind === 'ice';
     if (gb.kind === 'pad'){ p.vy = PAD_V; p.onG = false; fart(); puff(p.x, p.y, p.z); }
+    if (gb.kind === 'conv'){ p.x += gb.conv[0]*dt; p.z += gb.conv[1]*dt; }
+    if (gb.kind === 'crumble' && !gb.crT){ gb.crT = clock(); send({t:'cr', i:W.boxes.indexOf(gb), at:+gb.crT.toFixed(2)}); sfx(160, 0.3, 'sawtooth', 0.05, 0.6); }
+    if (gb.kind === 'cannon'){ if (p.canT === undefined || p.canB !== gb){ p.canT = 0.75; p.canB = gb; sfx(200, 0.6, 'square', 0.05, 2.5); } else { p.canT -= dt; if (p.canT <= 0){ const t = gb.flight, tg = gb.target; p.vx = (tg[0] - p.x)/t; p.vz = (tg[2] - p.z)/t; p.vy = (tg[1] - p.y + 0.5*G*t*t)/t; p.onG = false; p.canT = undefined; p.canB = null; boom(); puff(p.x, p.y, p.z); } } }
+    else { p.canT = undefined; p.canB = null; }
     if (!wasG){
       const drop = p.lastGY - p.y;
       if (drop > 6){ stats.fall += drop; feed(`${myName} ${Math.round(drop)}m 추락!`, COLS[myIdx()]); send({t:'fall', id:myId, m:Math.round(drop)}); sfx(90, 0.4, 'sawtooth', 0.12, 0.5); onBigFall(drop, T); }
@@ -1021,7 +1085,7 @@ function step(dt, T){
   // falling out / checkpoints / lava
   if (mode === 'lava' && p.y < lavaY(T) + 0.1){ onDeath(); }
   else if ((mode === 'easy' || mode === 'race') && p.ck >= 0 && p.y < W.rests[p.ck].y - 14){ const d = p.lastGY - W.rests[p.ck].y; p.y = W.rests[p.ck].y; if (d > 6) onBigFall(d, T); respawnAt(W.rests[p.ck]); toast('캠프로 돌아왔어요'); }
-  else if (p.y < W.voidY){ if (W === PZ){ pzFall(); } else { const d = p.lastGY; p.y = 0; if (d > 6){ stats.fall += d; send({t:'fall', id:myId, m:Math.round(d)}); onBigFall(d, T); } respawnAt(null); if (d > 25) setTimeout(() => toast('처음부터 다시~ ♪', 2200), 900); } }
+  else if (p.y < (W.voidY ?? -15)){ if (W === PZ){ pzFall(); } else { const d = p.lastGY; p.y = 0; if (d > 6){ stats.fall += d; send({t:'fall', id:myId, m:Math.round(d)}); onBigFall(d, T); } respawnAt(null); if (d > 25) setTimeout(() => toast('처음부터 다시~ ♪', 2200), 900); if (W === C && mode !== 'race' && humans().length > 1){ send({t:'wipe', id:myId}); doWipe(myId, true); } } }
   inp.Jp = 0;
 }
 const top = b => b.y + b.hy;
@@ -1030,6 +1094,10 @@ function respawnAt(k){
   const p = me, idx = myIdx();
   if (k){ p.x = k.x + (idx-1.5)*0.9; p.y = k.y + 0.05; p.z = k.z; } else { const W = curWorld(), sp = W.spawns[idx % W.spawns.length]; p.x = sp[0]; p.y = sp[1] + 0.05; p.z = sp[2]; }
   p.vx = p.vy = p.vz = 0; p.cl = null; p.reel = 0; p.lastGY = p.y;
+}
+function doWipe(id, self){
+  if (!self){ respawnAt(null); me.vx = me.vy = me.vz = 0; }
+  stamp(`${nameOf(id)} 추락!`, '줄로 묶인 팀 전원 처음부터', '#ff3d00', 2000); sfx(80, 0.6, 'sawtooth', 0.12, 0.3);
 }
 function onDeath(){
   if (me.dead) return; me.dead = true;
@@ -1085,6 +1153,8 @@ function handle(m, from){
   else if (m.t === 'start'){ setMode(m.mode); setMaps(m); tOffset = -now(); startGame(); }
   else if (m.t === 'win'){ showWin(m.time); }
   else if (m.t === 'ping'){ addPing(m.p, COLS[(players.find(p=>p.id===m.id)||{idx:0}).idx]); feed(`${nameOf(m.id)}: 여기!`, COLS[(players.find(p=>p.id===m.id)||{idx:0}).idx]); if (isHost) sendExcept(m, from); }
+  else if (m.t === 'wipe'){ if (isHost) sendExcept(m, from); if (started && m.id !== myId && !isBattle()) doWipe(m.id); }
+  else if (m.t === 'cr'){ if (isHost) sendExcept(m, from); const b = C && C.boxes[m.i]; if (b && b.kind === 'crumble' && !b.crT) b.crT = m.at; }
   else if (m.t === 'fall'){ feed(`${nameOf(m.id)} ${m.m}m 추락!`, COLS[(players.find(p=>p.id===m.id)||{idx:0}).idx]); if (isHost) sendExcept(m, from); }
   else if (m.t === 'dead'){ if (isHost){ feed(`${nameOf(m.id)} 용암에 빠졌어요`); broadcastRestart(); } }
   else if (m.t === 'slap'){ if (isHost && PZ && mode === 'puzzle' && PZ.holder === m.from){ PZ.holder = m.to; feed(`${nameOf(m.from)} → ${nameOf(m.to)} 열쇠 패스!`); } if (m.to === myId) getSlapped(m); else { bubble(m.to, '뿅!'); if (climbers[m.from]) climbers[m.from].slapT = 0.35; feed(`${nameOf(m.from)} → ${nameOf(m.to)} 뿅!`, COLS[(players.find(q=>q.id===m.from)||{idx:0}).idx]); } if (isHost) sendExcept(m, from); }
@@ -1162,9 +1232,9 @@ function show(id){
   if (!g){ $('stam').classList.add('hide'); $('joy').classList.add('hide'); $('help').classList.add('hide'); }
 }
 let selMap = 'volcano', selArena = 'pink';
-function renderMaps(){ if (mode === 'puzzle'){ $('lMaps').innerHTML = `<button class="on" disabled>${MAP_PZ.name}<small>${MAP_PZ.desc}</small></button>`; return; } const list = isBattle() ? ARENA_MAPS : CLIMB_MAPS, cur = isBattle() ? selArena : selMap; $('lMaps').innerHTML = Object.entries(list).map(([k, v]) => `<button data-k="${k}" class="${k === cur ? 'on' : ''}" ${isHost ? '' : 'disabled'}>${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join(''); }
+function renderMaps(){ if (mode === 'puzzle'){ $('lMaps').innerHTML = `<button class="on" disabled>${MAP_PZ.name}<small>${MAP_PZ.desc}</small></button>`; return; } fixSel(); const list = mode === 'bomb' ? BOMB_MAPS : isBattle() ? ARENA_MAPS : CLIMB_MAPS, cur = isBattle() ? selArena : selMap; $('lMaps').innerHTML = Object.entries(list).map(([k, v]) => `<button data-k="${k}" class="${k === cur ? 'on' : ''}" ${isHost ? '' : 'disabled'}>${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join(''); }
 $('lMaps').onclick = e => { const b = e.target.closest('button'); if (!b || !isHost) return; if (isBattle()) selArena = b.dataset.k; else selMap = b.dataset.k; renderMaps(); send({t:'mode', mode, map:selMap, arena:selArena}); };
-function setMaps(m){ if (m.map && CLIMB_MAPS[m.map]) selMap = m.map; if (m.arena && ARENA_MAPS[m.arena]) selArena = m.arena; renderMaps(); }
+function setMaps(m){ if (m.map && CLIMB_MAPS[m.map]) selMap = m.map; if (m.arena && AM(m.arena)) selArena = m.arena; renderMaps(); }
 function setMode(m){ mode = m; setTimeout(renderMaps, 0); for (const b of $('lModes').children) b.classList.toggle('on', b.dataset.m === m); $('lBots').classList.toggle('hide', !isBattle(m) || !isHost); $('lBots').style.display = (isBattle(m) && isHost) ? 'grid' : 'none'; renderBotOpts(); }
 function renderBotOpts(){ for (const b of $('lBotN').children) b.classList.toggle('on', +b.dataset.n === botN); for (const b of $('lBotD').children) b.classList.toggle('on', b.dataset.d === botDiff); }
 $('lBotN').onclick = e => { const b = e.target.closest('button'); if (!b) return; botN = +b.dataset.n; renderBotOpts(); renderLobby(); };
@@ -1211,7 +1281,7 @@ function resetWorld(){
   heightLog = []; fakeShown = false; slapBy = null; for (const k of Object.keys(fsT)) delete fsT[k]; for (const f of C.fakes) f.trig = false;
 }
 function startGame(){
-  if (isBattle()){ if (arenaId !== selArena) buildArenaWorld(selArena); applyTheme(CLIMB_MAPS[ARENA_MAPS[arenaId].theme]); }
+  if (isBattle()){ fixSel(); if (arenaId !== selArena) buildArenaWorld(selArena); applyTheme(CLIMB_MAPS[AM(arenaId).theme]); }
   else if (mode === 'puzzle'){ applyTheme(DREAM); }
   else { if (mapId !== selMap) buildCourseWorld(selMap); applyTheme(MAP); }
   courseGroup.visible = mode !== 'puzzle'; puzzleGroup.visible = false; lava.visible = mode !== 'puzzle'; document.body.classList.toggle('pz', mode === 'puzzle'); $('arm').classList.toggle('hide', mode !== 'puzzle'); $('pcHint').classList.toggle('hide', mode !== 'puzzle' || matchMedia('(pointer:coarse)').matches);
@@ -1399,8 +1469,71 @@ const ARENA_MAPS = {
   ice:{name:'꽁꽁 빙판', desc:'미끄러운 원형 빙판 + 가운데 기둥', theme:'ice'},
   islands:{name:'네 개의 섬', desc:'좁은 다리, 빙빙 도는 발판', theme:'volcano'},
 };
+const BOMB_MAPS = {
+  playground:{name:'놀이터', desc:'미끄럼 탑 · 회전목마 · 트램펄린', theme:'sky'},
+  maze:{name:'미로 정원', desc:'숨바꼭질 미로 · 막다른 길 주의', theme:'jungle'},
+  kitchen:{name:'거인의 주방', desc:'거대 식탁 · 회전 거품기 · 밀대', theme:'toy'},
+  rink:{name:'얼음 링크', desc:'꽉 막힌 빙판 · 기둥 · 미끄럼', theme:'ice'},
+  toybox:{name:'장난감 상자', desc:'블록 탑 파쿠르 · 움직이는 블록', theme:'toy'},
+  factory:{name:'폭탄 공장', desc:'컨베이어 바닥 · 펀치 블록', theme:'factory'},
+};
+const AM = id => ARENA_MAPS[id] || BOMB_MAPS[id];
+function fixSel(){ if (mode === 'bomb'){ if (!BOMB_MAPS[selArena]) selArena = 'playground'; } else if (isBattle() && !ARENA_MAPS[selArena]) selArena = 'pink'; }
+function buildBomb(id){
+  const cy = 262, boxes = [], tiles = [], rr = rng(id.length*977 + 31);
+  const P = (x, z, w, d, h, col, kind='tile', ex={}) => { const t = Object.assign({x, y:cy + h/2 - 0.5, z, hx:w/2, hy:(h + 1)/2, hz:d/2, ry:0, kind, dyn:null, col, chk:0}, ex); t.ring = 0; t.dropAt = Infinity; boxes.push(t); if (kind !== 'block') tiles.push(t); return t; };
+  const Wl = (x, z, w, d, h, col, ex={}) => P(x, z, w, d, h, col, 'block', ex);
+  const glass = (W, D) => { for (const [x, z, w, d] of [[0, -D/2 - 0.5, W + 2, 1], [0, D/2 + 0.5, W + 2, 1], [-W/2 - 0.5, 0, 1, D + 2], [W/2 + 0.5, 0, 1, D + 2]]) Wl(x, z, w, d, 12, '#bde0fe', {glass:true}); };
+  let W = 36, D = 36, spin = null, floorCol = ['#f6bd60','#f7ede2'];
+  if (id === 'playground'){
+    for (let i=-2;i<2;i++) for (let j=-2;j<2;j++) P(i*9 + 4.5, j*9 + 4.5, 9, 9, 0, (i + j) & 1 ? '#f6bd60' : '#f5cac3');
+    P(0, 0, 5, 5, 3, '#84a59d'); for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) P(dx*4, dz*4, dx ? 3 : 2.4, dz ? 3 : 2.4, 1.5, '#f28482');
+    for (const [x, z] of [[-12, -12], [12, 12]]) P(x, z, 2.2, 2.2, 0.2, '#ff3d7f', 'pad');
+    for (const [x, z] of [[12, -12], [-12, 12]]) P(x, z, 6, 6, 0.5, '#e9c46a');
+    spin = {x:-11, y:cy + 0.45, z:11, hx:3.2, hy:0.25, hz:0.22, ry:0, kind:'spin', dyn:{type:'spin', w:1.1, ph:0}};
+    boxes.push({x:9, y:cy + 0.25, z:-9, hx:1.2, hy:0.25, hz:1.2, ry:0, kind:'mover', dyn:{type:'orbit', r:12.7, w:0.35, ph:0}});
+    Wl(-6, -14, 8, 0.6, 1.4, '#6d6875'); Wl(14, 4, 0.6, 8, 1.4, '#6d6875');
+  } else if (id === 'maze'){
+    W = D = 34; P(0, 0, W, D, 0, '#95d5b2'); const cell = 6.8, n = 5;
+    for (let i=1;i<n;i++) for (let j=0;j<n;j++){ const x = -W/2 + i*cell, z = -D/2 + j*cell + cell/2; if (rr() < 0.62) Wl(x, z, 0.7, cell - (rr() < 0.4 ? 2.6 : 0.2), 2.6, '#2d6a4f'); }
+    for (let j=1;j<n;j++) for (let i=0;i<n;i++){ const z = -D/2 + j*cell, x = -W/2 + i*cell + cell/2; if (rr() < 0.55) Wl(x, z, cell - (rr() < 0.4 ? 2.6 : 0.2), 0.7, 2.6, '#40916c'); }
+    P(0, 0, 3, 3, 1.2, '#b7e4c7'); P(0, 0, 1.4, 1.4, 1.35, '#ff3d7f', 'pad');
+  } else if (id === 'kitchen'){
+    W = 40; D = 28; for (let i=-5;i<5;i++) for (let j=-4;j<4;j++) P(i*4 + 2, j*3.5 + 1.75, 4, 3.5, 0, (i + j) & 1 ? '#f8f9fa' : '#e63946');
+    P(0, 0, 14, 8, 2.2, '#bc6c25'); for (const x of [-9, 9]) P(x, 0, 3, 3, 1.1, '#dda15e'); P(0, 6.5, 3, 2, 1.1, '#dda15e'); P(0, -6.5, 3, 2, 1.1, '#dda15e');
+    for (const z of [-12.5, 12.5]) P(0, z, 30, 3, 1.6, '#adb5bd'); P(-17, 0, 3, 10, 1.6, '#adb5bd');
+    P(17, 9, 2.4, 2.4, 0.2, '#ff3d7f', 'pad'); P(-17, -10, 2.4, 2.4, 0.2, '#ff3d7f', 'pad');
+    spin = {x:0, y:cy + 2.2 + 0.45, z:0, hx:3.4, hy:0.25, hz:0.22, ry:0, kind:'spin', dyn:{type:'spin', w:0.9, ph:0}};
+    for (const z of [-8.5, 8.5]) boxes.push({x:0, y:cy + 0.35, z, hx:0.4, hy:0.4, hz:1.6, ry:0, kind:'ram', dyn:{type:'move', a:[-15, z], b:[15, z], per:6, ph:z > 0 ? 3 : 0}});
+  } else if (id === 'rink'){
+    W = 34; D = 24; P(0, 0, W, D, 0, '#caf0f8', 'ice');
+    for (const [x, z] of [[-8, -5], [8, 5], [-8, 5], [8, -5], [0, 0]]) Wl(x, z, 2, 2, 2.4, '#48cae4');
+    for (const [x, z] of [[-14, 0], [14, 0]]) P(x, z, 2.4, 2.4, 0.2, '#ff3d7f', 'pad');
+    boxes.push({x:6, y:cy + 0.25, z:0, hx:1.3, hy:0.25, hz:1.3, ry:0, kind:'mover', dyn:{type:'orbit', r:6, w:0.5, ph:0}});
+    floorCol = null;
+  } else if (id === 'toybox'){
+    for (let i=-2;i<2;i++) for (let j=-2;j<2;j++) P(i*9 + 4.5, j*9 + 4.5, 9, 9, 0, ['#ffbe0b','#fb5607','#ff006e','#8338ec','#3a86ff'][(i*3 + j + 10) % 5]);
+    const cols = ['#ffbe0b','#fb5607','#ff006e','#8338ec','#3a86ff','#06d6a0'];
+    for (let k=0;k<16;k++){ const x = (rr() - 0.5)*28, z = (rr() - 0.5)*28; if (Math.hypot(x, z) < 4) continue; const h = [0.9, 1.8, 2.7][Math.floor(rr()*3)]; P(x, z, 2.2 + rr()*1.5, 2.2 + rr()*1.5, h, cols[k % 6]); }
+    P(0, 0, 3, 3, 4, '#06d6a0'); P(2.6, 0, 2, 2, 2.2, '#ffbe0b'); P(-2.6, 0, 2, 2, 1.1, '#3a86ff');
+    for (const [x, z] of [[-14, -14], [14, 14], [14, -14]]) P(x, z, 2.2, 2.2, 0.2, '#ff3d7f', 'pad');
+    boxes.push({x:0, y:cy + 1.5, z:9, hx:1.2, hy:0.25, hz:1.2, ry:0, kind:'mover', dyn:{type:'move', a:[-10, 9], b:[10, 9], per:7, ph:0}});
+    spin = {x:-10, y:cy + 0.45, z:-10, hx:3, hy:0.25, hz:0.22, ry:0, kind:'spin', dyn:{type:'spin', w:-1.2, ph:0}};
+  } else if (id === 'factory'){
+    W = 38; D = 30; P(0, 0, W, D, 0, '#495057');
+    for (const [z, v] of [[-6, 3], [6, -3]]) P(0, z, 30, 3, 0.15, '#3d405b', 'conv', {conv:[v, 0], cv:v});
+    for (const x of [-10, 0, 10]) boxes.push({x, y:cy + 0.6, z:0, hx:0.4, hy:0.8, hz:1.5, ry:0, kind:'ram', dyn:{type:'move', a:[x, -11], b:[x, 11], per:4 + (x + 10)*0.05, ph:x*0.3}});
+    for (const [x, z] of [[-15, -11], [15, 11]]) P(x, z, 4, 4, 1.8, '#ffd60a'); for (const [x, z] of [[-15, 11], [15, -11]]) P(x, z, 2.4, 2.4, 0.2, '#ff3d7f', 'pad');
+  }
+  if (spin) boxes.push(spin);
+  glass(W, D);
+  const sx = W/2 - 3, sz = D/2 - 3, spawns = [[-sx, cy, -sz], [sx, cy, sz], [sx, cy, -sz], [-sx, cy, sz]];
+  for (const sp of spawns){ let top = 0; for (const t of tiles) if (Math.abs(sp[0] - t.x) <= t.hx && Math.abs(sp[2] - t.z) <= t.hz) top = Math.max(top, t.y + t.hy - cy); sp[1] = cy + top; }
+  return {id, cy, S:2.2, boxes, tiles, spin, R:Math.max(W, D)/2, W, D, spawns, bn:[], bomb:true, floorCol};
+}
 let arenaId = 'pink', ARENA = null;
 function buildArena(id){
+  if (BOMB_MAPS[id]) return buildBomb(id);
   const cy = 262, S = 2.2, boxes = [], tiles = [];
   const T = (x, z, kind='tile', ex={}) => { const t = Object.assign({x, y:cy-0.5, z, hx:1.06, hy:0.5, hz:1.06, ry:0, kind, dyn:null, chk:(Math.round(x/S)+Math.round(z/S))&1}, ex); t.ring = Math.hypot(x, z)/S; boxes.push(t); tiles.push(t); return t; };
   let spin = null, R = 9.4, spawns = [];
@@ -1425,9 +1558,23 @@ function buildArena(id){
   for (const t of tiles) t.dropAt = t.ring < 0.8 ? Infinity : 25 + (maxRing - t.ring)*7;
   return {id, cy, S, boxes, tiles, spin, R, spawns, bn:[]};
 }
+function buildBombWorld(id, G){
+  for (const b of ARENA.boxes){
+    if (b.dyn){ dynMesh(b, G, 'arena'); continue; }
+    const col = b.kind === 'pad' ? '#ff3d7f' : b.kind === 'ice' ? '#caf0f8' : b.col || '#f6bd60';
+    const m = new THREE.Mesh(unit, new THREE.MeshStandardMaterial(b.glass ? {color:'#bde0fe', transparent:true, opacity:0.12, roughness:0.1, depthWrite:false} : {color:col, roughness:b.kind === 'ice' ? 0.12 : 0.65, map:b.kind === 'conv' ? convTex : null, emissive:b.kind === 'pad' ? '#ff3d7f' : '#000', emissiveIntensity:b.kind === 'pad' ? 0.4 : 0}));
+    m.scale.set(b.hx*2, b.hy*2, b.hz*2); m.position.set(b.x, b.y, b.z); m.castShadow = !b.glass; m.receiveShadow = true; m.userData.tag = 'arena'; G.add(m); if (!b.glass) raycastTargets.push(m); b.mesh = m;
+    if (b.kind === 'conv'){ m.userData.conv = b.cv; convMeshes.push(m); }
+    if (!b.glass && b.hy > 0.7){ const c = new THREE.Mesh(unit, mat('#ffffff')); c.scale.set(b.hx*2 + 0.06, 0.08, b.hz*2 + 0.06); c.position.set(b.x, b.y + b.hy, b.z); G.add(c); }
+  }
+  const lab = labelSprite(`${BOMB_MAPS[id].name} · 폭탄 돌리기`, '#ffd23f', 'rgba(16,10,24,.8)', 768, 9); lab.position.set(0, ARENA.cy + 8, -ARENA.D/2 - 1); G.add(lab);
+  ARENA.spawns.forEach((sp, i) => spawnPad(G, sp[0], sp[1], sp[2], i));
+  recomputeDyn();
+}
 function buildArenaWorld(id){
   arenaId = id; clearGroup(arenaGroup, 'arena'); ARENA = buildArena(id);
-  const G = arenaGroup, col = id === 'ice' ? ['#bfe9ff','#e8f8ff'] : id === 'islands' ? ['#8a5a44','#d4592a'] : ['#ff7ab8','#ffd23f'];
+  const G = arenaGroup; if (ARENA.bomb){ buildBombWorld(id, G); return; }
+  const col = id === 'ice' ? ['#bfe9ff','#e8f8ff'] : id === 'islands' ? ['#8a5a44','#d4592a'] : ['#ff7ab8','#ffd23f'];
   for (const t of ARENA.tiles){
     const m = new THREE.Mesh(unit, new THREE.MeshStandardMaterial({color: t.kind === 'pad' ? '#ff3d7f' : t.bridge ? '#6b4a2b' : col[t.chk], roughness:id === 'ice' ? 0.15 : 0.6, metalness:id === 'ice' ? 0.1 : 0, emissive:'#000000'}));
     m.scale.set(t.hx*2, t.hy*2, t.hz*2); m.position.set(t.x, t.y, t.z); m.castShadow = m.receiveShadow = true; m.userData.tag = 'arena'; G.add(m); t.mesh = m; raycastTargets.push(m);
@@ -1437,7 +1584,7 @@ function buildArenaWorld(id){
     else if (b.dyn) dynMesh(b, G, 'arena');
   }
   const ring = new THREE.Mesh(new THREE.TorusGeometry(ARENA.R + 1.2, 0.15, 8, 64), new THREE.MeshBasicMaterial({color:'#ff3d7f'})); ring.rotation.x = Math.PI/2; ring.position.y = ARENA.cy - 0.2; G.add(ring);
-  const lab = labelSprite(`${ARENA_MAPS[id].name} · 떨어지면 탈락`, '#ffd23f', 'rgba(16,10,24,.8)', 768, 9); lab.position.set(0, ARENA.cy + 7, -ARENA.R - 2); G.add(lab);
+  const lab = labelSprite(`${AM(id).name} · 떨어지면 탈락`, '#ffd23f', 'rgba(16,10,24,.8)', 768, 9); lab.position.set(0, ARENA.cy + 7, -ARENA.R - 2); G.add(lab);
   ARENA.spawns.forEach((sp, i) => spawnPad(G, sp[0], sp[1], sp[2], i));
   recomputeDyn();
 }
@@ -1457,7 +1604,7 @@ const LB = {
   win:['뿅 레전드!','우정 파괴 완료!','완전 뿅됐다!','친구 없음 달성!','장외 홈런왕!'],
   high:['위험합니다. 이제 살짝만 맞아도 날아갑니다.','데미지 100% 돌파. 유언 준비하세요.'],
 };
-function newFighter(idx){ const sp = ARENA.spawns[idx % ARENA.spawns.length]; return {x:sp[0], y:ARENA.cy + 0.02, z:sp[2], vx:0, vy:0, vz:0, onG:true, an:true, gb:null, st:1, coyote:0, br:false, airJ:1, stun:0, dmg:0, alive:true, lastHit:null, cd:0, slipT:0, sp:false, ai:{guard:0, wait:0}, cl:null, wn:null, feathers:0}; }
+function newFighter(idx){ const sp = ARENA.spawns[idx % ARENA.spawns.length]; return {x:sp[0], y:(sp[1] || ARENA.cy) + 0.02, z:sp[2], vx:0, vy:0, vz:0, onG:true, an:true, gb:null, st:1, coyote:0, br:false, airJ:1, stun:0, dmg:0, alive:true, lastHit:null, cd:0, slipT:0, sp:false, ai:{guard:0, wait:0}, cl:null, wn:null, feathers:0}; }
 const fpos = id => id === myId ? me : (bots[id] || remote[id]);
 function camFollow(){
   if (!me) return null;
@@ -1466,7 +1613,7 @@ function camFollow(){
   for (const pl of players) if (BT.alive[pl.id]){ const q = fpos(pl.id); if (q) return q; }
   return {x:0, y:ARENA.cy, z:0};
 }
-function tileAt(x, z){ for (const t of ARENA.boxes){ if (t.off || t.kind === 'spin' || t.kind === 'block') continue; if (Math.abs(x - t.x) <= t.hx + 0.1 && Math.abs(z - t.z) <= t.hz + 0.1) return t; } return null; }
+function tileAt(x, z){ for (const t of ARENA.boxes){ if (t.off || t.kind === 'spin' || t.kind === 'block' || t.kind === 'ram') continue; if (Math.abs(x - t.x) <= t.hx + 0.1 && Math.abs(z - t.z) <= t.hz + 0.1) return t; } return null; }
 function collideList(p, prevY, list){
   let gb = null; p.onG = false;
   for (const b of list){
@@ -1479,12 +1626,13 @@ function collideList(p, prevY, list){
     if (!inside && d2 > PR*PR) continue;
     if (p.vy <= 0.01 && prevY >= top - 0.06 && p.y <= top + 0.05 && (inside || d2 < (PR*0.7)**2)){ p.y = top; if (p.vy < 0) p.vy = 0; p.onG = true; gb = b; continue; }
     if (p.vy > 0 && prevY + PH <= bot + 0.05){ p.y = bot - PH; p.vy = 0; continue; }
-    if (top - p.y < 0.4 && top - p.y > -0.06 && b.kind !== 'spin'){ p.y = top; p.vy = Math.max(0, p.vy); p.onG = true; gb = b; continue; }
+    if (top - p.y < 0.4 && top - p.y > -0.06 && b.kind !== 'spin' && b.kind !== 'ram' && b.kind !== 'block'){ p.y = top; p.vy = Math.max(0, p.vy); p.onG = true; gb = b; continue; }
     let nlx, nlz, push;
     if (!inside){ const d = Math.sqrt(d2); nlx = ddx/d; nlz = ddz/d; push = PR - d; }
     else { const px = b.hx - Math.abs(lx) + PR, pz = b.hz - Math.abs(lz) + PR; if (px < pz){ nlx = Math.sign(lx)||1; nlz = 0; push = px; } else { nlx = 0; nlz = Math.sign(lz)||1; push = pz; } }
     const [nx, nz] = toW(nlx, nlz, b.ry); p.x += nx*push; p.z += nz*push;
     const vd = p.vx*nx + p.vz*nz; if (vd < 0){ p.vx -= vd*nx; p.vz -= vd*nz; }
+    if (b.kind === 'ram' && push > 0.02){ p.vx += nx*9; p.vz += nz*9; p.vy = Math.max(p.vy, 4); p.stun = Math.max(p.stun||0, 0.3); if (p === me) boing(); }
     if (b.kind === 'spin' && push > 0.02){ p.vx += nx*5; p.vz += nz*5; p.vy = Math.max(p.vy, 3.5); p.stun = Math.max(p.stun||0, 0.25); if (p === me && (!p.sqT || now() - p.sqT > 0.6)){ p.sqT = now(); squeak(); } }
   }
   p.gb = gb; return gb;
@@ -1493,9 +1641,11 @@ function fighterStep(p, wx, wz, Jp, Gh, dt){
   const prevY = p.y; p.stun = Math.max(0, p.stun - dt); p.cd = Math.max(0, p.cd - dt); p.slipT = Math.max(0, p.slipT - dt);
   p.br = p.onG && Gh && p.st > 0.02;
   if (p.br) p.st = Math.max(0, p.st - dt*0.06); else if (p.onG) p.st = Math.min(1, p.st + dt*0.3);
-  const acc = (p.onG ? (p.gb && p.gb.kind === 'ice' ? 8 : 50) : 13) * (p.stun > 0 ? 0.08 : 1), sp = RUN * (p.br ? 0.3 : 1);
+  if (p.dashT > 0) p.dashT -= dt; if (p.dashCd > 0) p.dashCd -= dt;
+  const acc = (p.dashT > 0 ? 2 : (p.onG ? (p.gb && p.gb.kind === 'ice' ? 8 : 50) : 13) * (p.stun > 0 ? 0.08 : 1)), sp = RUN * (p.br ? 0.3 : 1);
   let ddx = wx*sp - p.vx, ddz = wz*sp - p.vz; const dl = Math.hypot(ddx, ddz), mx = acc*dt; if (dl > mx){ ddx *= mx/dl; ddz *= mx/dl; } p.vx += ddx; p.vz += ddz;
-  p.vy = Math.max(-38, p.vy - G*dt);
+  p.vy = Math.max(-38, p.vy - G*dt*(p.dashT > 0 ? 0.3 : 1));
+  if (p.onG && p.gb && p.gb.kind === 'conv'){ p.x += p.gb.conv[0]*dt; p.z += p.gb.conv[1]*dt; }
   if (Jp && p.stun < 0.12){
     if (p.onG || p.coyote > 0){ p.vy = JV; p.coyote = 0; p.onG = false; if (p === me) sfx(330, 0.1, 'square', 0.05, 1.8); }
     else if (p.airJ > 0){ p.vy = JV*0.95; p.airJ--; if (p === me) sfx(700, 0.2, 'sine', 0.1, 2); }
@@ -1551,9 +1701,9 @@ function botThink(b, id, dt, fight){
   }
   if (mode === 'bomb' && BT.bomb && fight){ const hq = fpos(BT.bomb.h);
     if (BT.bomb.h !== id && hq){ const dx = b.x - hq.x, dz = b.z - hq.z, l = Math.hypot(dx, dz) || 1; if (l < 6){ wx = dx/l - b.x*0.08; wz = dz/l - b.z*0.08; const L = Math.hypot(wx, wz) || 1; wx /= L; wz /= L; } else { wx *= 0.2; wz *= 0.2; } }
-    else if (BT.bomb.h === id && tq && td < 2.1 && b.cd <= 0 && Math.random() < dt*6) battleSlap(b, id); }
+    else if (BT.bomb.h === id && tq){ if (td < 2.1 && b.cd <= 0 && Math.random() < dt*6) battleSlap(b, id); else if (td > 3 && td < 9 && !(b.dashCd > 0) && b.onG && Math.random() < dt*(botDiff === 'hard' ? 2.5 : 1)) doDash(b, Math.atan2(tq.x - b.x, tq.z - b.z), 0.3 + (b.y - tq.y)*0.15); } }
   const r = Math.hypot(b.x, b.z) || 1;
-  if (!tileAt(b.x + wx*1.3, b.z + wz*1.3) || !b.onG){ const k = b.onG ? 0.85 : 1; wx = wx*(1-k) - b.x/r*k; wz = wz*(1-k) - b.z/r*k; }
+  if (!ARENA.bomb && (!tileAt(b.x + wx*1.3, b.z + wz*1.3) || !b.onG)){ const k = b.onG ? 0.85 : 1; wx = wx*(1-k) - b.x/r*k; wz = wz*(1-k) - b.z/r*k; }
   if (!b.onG && b.vy < -1 && b.y < ARENA.cy - 0.3 && b.airJ > 0 && Math.random() < 0.5) Jp = 1;
   const sp = ARENA.spin; if (sp && b.onG && Math.hypot(b.x - sp.x, b.z - sp.z) < sp.hx + 0.6){ const [lx, lz] = toL(b.x - sp.x, b.z - sp.z, sp.ry); if (Math.abs(lz) < 1.0 && Math.abs(lx) < sp.hx + 0.5 && Math.random() < dt*(1/cfg.react)) Jp = 1; }
   if (ai.guard > 0){ ai.guard -= dt; Gh = 1; }
@@ -1646,6 +1796,16 @@ function bombViz(rT){
   bombMesh.position.set(q.x, q.y + PH + 0.7, q.z); bombMesh.userData.b.material.emissiveIntensity = on ? 0.9 : 0; bombMesh.userData.sp.visible = on; bombMesh.scale.setScalar(1 + (on ? 0.08 : 0));
   if (bb.h === myId && Math.floor(now()*fr/Math.PI) !== bombViz.last){ bombViz.last = Math.floor(now()*fr/Math.PI); if (on) sfx(left < 3 ? 1200 : 900, 0.05, 'square', 0.05); }
 }
+function doDash(p, yw, pt){
+  const lp = clamp(pt - 0.25, -0.9, 0.9), h = 15*Math.cos(lp);
+  p.vx = Math.sin(yw)*h; p.vz = Math.cos(yw)*h; p.vy = clamp(-Math.sin(lp)*15 + 4, 2.5, 9); p.onG = false; p.dashT = 0.4; p.dashCd = 1.3;
+  if (Math.hypot(p.x - camPos.x, p.z - camPos.z) < 30){ sfx(500, 0.25, 'sawtooth', 0.07, 3); puff(p.x, p.y + 0.8, p.z); }
+}
+function dashHits(p, id){
+  if (!(p.dashT > 0) || !BT.bomb || BT.bomb.h !== id) return;
+  for (const pl of players){ if (pl.id === id || !BT.alive[pl.id]) continue; const q = fpos(pl.id); if (!q) continue;
+    if (Math.hypot(q.x - p.x, (q.y - p.y)*0.8, q.z - p.z) < 1.35){ let dx = q.x - p.x, dz = q.z - p.z; const l = Math.hypot(dx, dz) || 1; const m = {t:'bh', to:pl.id, from:id, d:[+(dx/l).toFixed(3), +(dz/l).toFixed(3)], a:0}; p.dashT = 0; applyBH(m); send(m); if (climbers[id]) climbers[id].slapT = 0.35; return; } }
+}
 function battleFrame(dt, T){
   const rT = clock() - BT.rt0;
   if (BT.phase === 'count' && rT >= 3){ BT.phase = 'fight'; stamp('뿅!', '밀어서 떨어뜨리세요', '#ffd23f', 900); sfx(880, 0.3, 'square', 0.1); }
@@ -1672,10 +1832,14 @@ function battleFrame(dt, T){
   if (!fight){ wx = wz = 0; }
   for (const p of [me, ...Object.values(bots)]) if (p && p.onG && p.gb && p.gb.dyn && p.gb.dyn.type !== 'spin'){ p.x += p.gb.x - p.gb.px; p.z += p.gb.z - p.gb.pz; }
   const local = [];
-  if (BT.alive[myId]) local.push([me, myId, wx, wz, inp.Jp && fight, Gh]);
+  const holder = mode === 'bomb' && BT.bomb && BT.bomb.h === myId;
+  if (holder && fight && Gh && !me.gPrev && !(me.dashCd > 0) && BT.alive[myId]) doDash(me, yaw, pitch);
+  me.gPrev = Gh; { const lbl = mode === 'bomb' ? (holder ? (me.dashCd > 0 ? '대쉬<br>' + Math.ceil(me.dashCd*10)/10 : '💣<br>대쉬') : '버티기') : '잡기<br>버티기'; if ($('kG').dataset.l !== lbl){ $('kG').dataset.l = lbl; $('kG').innerHTML = lbl; } }
+  if (BT.alive[myId]) local.push([me, myId, wx, wz, inp.Jp && fight, holder ? 0 : Gh]);
   if (isHost) for (const id in bots){ if (!BT.alive[id]) continue; const [bx, bz, bJ, bG] = botThink(bots[id], id, dt, fight); local.push([bots[id], id, fight ? bx : 0, fight ? bz : 0, fight && bJ, bG]); }
   bAcc += dt; let n = 0, first = true;
   while (bAcc >= 1/120 && n < 10){ for (const [p, , x, z, J, G2] of local) fighterStep(p, x, z, first && J, G2, 1/120); first = false; bAcc -= 1/120; n++; }
+  if (mode === 'bomb' && fight) for (const [p, id] of local) dashHits(p, id);
   inp.Jp = 0;
   slapCD = Math.max(0, slapCD - dt); ghostCD = Math.max(0, ghostCD - dt);
   if (inp.S){ inp.S = 0; if (BT.alive[myId]) battleSlap(me, myId); }
@@ -1685,8 +1849,9 @@ function battleFrame(dt, T){
     else if (BT.alive[myId]){ ray.setFromCamera(new THREE.Vector2(0, 0.1), camera); ray.far = 80; const hit = ray.intersectObjects(raycastTargets, false)[0]; if (hit){ const p = [hit.point.x, hit.point.y, hit.point.z]; addPing(p, COLS[myIdx()]); send({t:'ping', id:myId, p}); } }
   }
   // KO checks for local fighters
-  if (BT.alive[myId] && me.y < ARENA.cy - 14) onKO(myId);
-  if (isHost) for (const id in bots) if (BT.alive[id] && bots[id].y < ARENA.cy - 14) onKO(id);
+  if (ARENA.bomb){ for (const [p, idx] of [[me, myIdx()], ...Object.entries(bots).map(([id, b]) => [b, (players.find(q => q.id === id) || {idx:0}).idx])]) if (p && p.y < ARENA.cy - 4){ const sp = ARENA.spawns[idx % 4]; p.x = sp[0]; p.y = sp[1] + 0.5; p.z = sp[2]; p.vx = p.vy = p.vz = 0; } }
+  else if (BT.alive[myId] && me.y < ARENA.cy - 14) onKO(myId);
+  if (isHost && !ARENA.bomb) for (const id in bots) if (BT.alive[id] && bots[id].y < ARENA.cy - 14) onKO(id);
   if (isHost && fight && !BT.ending) checkRoundEnd();
   // network
   sendT -= dt;
@@ -1767,7 +1932,7 @@ function handleRes(m){
 }
 
 // =================== co-op puzzle ===================
-const MAP_PZ = {name:'꿈 탈출', desc:'물리 퍼즐 · 꿈 2개 · 손으로 잡고 올라가기'};
+const MAP_PZ = {name:'꿈 탈출', desc:'협동 물리 퍼즐 · 꿈 4개 · 시소 발사, 친구 끌어올리기, 크레인'};
 let PZ = null;
 const puzzleGroup = new THREE.Group(); scene.add(puzzleGroup);
 function buildPuzzle(N){
@@ -1886,6 +2051,12 @@ function frame(nowMs){
   const dt = Math.min(0.05, (nowMs - last)/1000); last = nowMs;
   const T = started ? clock() : now();
   if (!me){ yaw += dt*0.08; }
+  if (C && C.plates && C.plates.length && started && !isBattle() && mode !== 'puzzle'){
+    const hs = Math.max(1, humans().length), ps = [me, ...players.filter(pl => pl.id !== myId).map(pl => remote[pl.id]).filter(q => q && q.tx !== undefined)];
+    for (const pl of C.plates){ const need = pl.heavy ? Math.min(2, hs) : 1, n = ps.filter(q => q && Math.abs(q.y - pl.y) < 0.45 && Math.hypot(q.x - pl.x, q.z - pl.z) < pl.r + 0.2).length;
+      pl.n = n; pl.need = need; pl.on = n >= need; if (pl.on) pl.until = T + (hs > 1 ? (pl.heavy ? 2.5 : 1.2) : 4); pl.active = pl.on || T < (pl.until || 0);
+      if (pl.mesh){ const c = pl.on ? '#7ae582' : pl.active ? '#ffd23f' : '#ff5a5f'; pl.mesh.material.color.set(c); pl.mesh.material.emissive.set(c); if (pl.shown !== `${n}/${need}`){ pl.shown = `${n}/${need}`; if (pl.lab) courseGroup.remove(pl.lab); pl.lab = labelSprite(`${n}/${need}`, '#fff', 'rgba(0,0,0,.55)', 256, 1.1); pl.lab.position.set(pl.x, pl.y + 1.6, pl.z); courseGroup.add(pl.lab); } } }
+  }
   updateDyn(T);
   if (started && me && !won && mode === 'puzzle'){
     if (FALL){ const [kx, ky] = keyAxes(); const touchArm = armId !== null || armLock;
@@ -1923,8 +2094,9 @@ function frame(nowMs){
   const zf = alt*3, zi = Math.min(2, Math.floor(zf)); scene.fog.color.copy(fogCols[zi]).lerp(fogCols[zi+1], zf - zi); renderer.setClearColor(scene.fog.color); lavaMat.uniforms.fogC.value.copy(scene.fog.color);
   hemi.intensity = mode === 'puzzle' && started ? 1.0 : 1.2 + alt*0.6; renderer.toneMappingExposure = mode === 'puzzle' && started ? 0.92 : 1.05;
   const st = camTgt; sun.position.set(st.x + 18, st.y + 30, st.z + 10); sun.target.position.copy(st);
-  for (const d of dynMeshes){ const b = d.b; d.g.position.set(b.x, b.y, b.z); d.g.rotation.y = -b.ry; if (b.kind === 'blink'){ d.g.visible = !b.off; const o = b.warn ? (Math.sin(nowMs/50) > 0 ? 0.35 : 1) : 1; d.g.children.forEach(c => c.material.opacity = o); } }
+  for (const d of dynMeshes){ const b = d.b; d.g.position.set(b.x, b.y, b.z); d.g.rotation.y = -b.ry; if (b.shake){ d.g.position.x += (Math.random()-0.5)*0.12; d.g.position.z += (Math.random()-0.5)*0.12; } if (b.kind === 'crumble' || b.kind === 'gate') d.g.visible = !b.off; if (b.kind === 'blink' || b.kind === 'bridge'){ d.g.visible = !b.off; const o = b.warn ? (Math.sin(nowMs/50) > 0 ? 0.35 : 1) : 1; d.g.children.forEach(c => c.material.opacity = o); } }
   for (let i = puffs.length-1; i >= 0; i--){ const q = puffs[i]; q.t -= dt; const v = q.s.userData.v; q.s.position.x += v[0]*dt; q.s.position.y += v[1]*dt; q.s.position.z += v[2]*dt; q.s.scale.multiplyScalar(1 + dt*1.5); q.m.opacity = Math.max(0, q.t/1.2*0.7); if (q.t <= 0){ scene.remove(q.s); puffs.splice(i, 1); } }
+  for (const m of convMeshes){ const ofs = ((now()*m.userData.conv*0.25) % 1 + 1) % 1; m.material.map.offset.x = -ofs; m.material.map.repeat.set(Math.max(1, m.scale.x/1.2), 1); }
   for (const f of featherMeshes){ f.rotation.y += dt*2; f.position.y += Math.sin(nowMs/400 + f.position.x)*0.004; }
   for (const f of campFires){ f.scale.y = 1 + Math.sin(nowMs/90 + f.position.x)*0.15; }
   if (C.summit.flag) C.summit.flag.rotation.y = Math.sin(nowMs/400)*0.3;

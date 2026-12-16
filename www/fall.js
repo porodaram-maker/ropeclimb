@@ -104,36 +104,66 @@ export async function createFall(ctx){
     const m = addMesh(new THREE.ConeGeometry(Math.max(sx, sz)*0.62, Math.max(sx, sz)*0.9, 7), clay('#b5a397'), V(x, top - 1 - Math.max(sx, sz)*0.45, z), eul(Math.PI, 0, 0)); m.castShadow = false;
   }
 
+  // ---------- co-op mechanisms ----------
+  function door(id, x, y, z, sx, sy, sz, cond, o={}){ const d = kin(id, x, y, z, sx, sy, sz, o.col || PAL.door); d.type = 'slide'; d.dy = o.dy ?? sy + 0.2; d.cond = cond; d.latch = !!o.latch; mechs.push(d); return d; }
+  function swing(id, hinge, len, a0, a1, cond, o={}){ // plank rotating about X at hinge, extends toward -z (dirZ=-1) or +z
+    const dz = o.dirZ ?? -1; const b = kin(id, hinge.x, hinge.y, hinge.z + dz*len/2, o.w || 3.2, 0.35, len, o.col || PAL.bridge);
+    b.type = 'draw'; b.hinge = hinge; b.len = len; b.a0 = a0; b.a1 = a1; b.dirZ = dz; b.cond = cond; b.latch = o.latch ?? true; mechs.push(b); return b; }
+  function seesaw(id, x, y, z, L){ // plank along z, pivots about X; y = pivot top
+    S(x, y - 0.6, z, 0.8, 1.2, 0.8, PAL.metal, {noTrim:true});
+    const m = kin(id, x, y + 0.15, z, 2.4, 0.3, L*2, '#f4a261'); m.type = 'seesaw'; m.c = V(x, y + 0.15, z); m.L = L; m.th = 0; m.w = 0; m.val = 0; m.on = {};
+    const stripe = new THREE.Mesh(boxG, clay('#e76f51')); stripe.scale.set(2.42, 0.32, 0.5); m.g.add(stripe); mechs.push(m); return m; }
+  function elevator(id, a, b, base, range){ // two linked platforms (counterweight); a/b = [x,z]
+    const mk = (k, p) => { const e = kin(`${id}${k}`, p[0], base - 0.2, p[1], 3, 0.4, 3, k === 'A' ? '#ffb703' : '#8ecae6'); return e; };
+    const m = {type:'elev', id, A:mk('A', a), B:mk('B', b), base, range, val:0, a, b, wA:0, wB:0};
+    for (const [k, p] of [['A', a], ['B', b]]){ const lab = ctx.labelSprite(k === 'A' ? '⬇ 무거운 쪽' : '⬆', '#fff', 'rgba(0,0,0,.5)', 256, 1.2); lab.position.set(p[0], base + 2.2, p[1]); root.add(lab); meshes.push(lab); m['lab' + k] = lab; }
+    S(a[0], base + 9, a[1], 0.4, 0.4, 0.4, PAL.metal, {noTrim:true}); S(b[0], base + 9, b[1], 0.4, 0.4, 0.4, PAL.metal, {noTrim:true}); S((a[0] + b[0])/2, base + 9.1, (a[1] + b[1])/2, Math.abs(a[0] - b[0]) + 0.4, 0.2, Math.abs(a[1] - b[1]) + 0.4, PAL.metal, {noTrim:true});
+    for (const k of ['A', 'B']){ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), clay('#555')); root.add(c); meshes.push(c); m['cab' + k] = c; }
+    mechs.push(m); return m; }
+  function crane(id, x, railY, z1, z2, hookY){
+    S(x, railY, (z1 + z2)/2, 0.5, 0.4, Math.abs(z2 - z1) + 2, '#ffd166', {noTrim:true});
+    for (const z of [z1 - 0.8, z2 + 0.8]) S(x, (railY - 14)/2, z, 0.5, railY + 14, 0.5, '#ffd166', {noTrim:true});
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, hookY, z1));
+    world.createCollider(RAPIER.ColliderDesc.ball(0.32).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
+    world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 0.08, 0.5).setTranslation(0, -0.45, 0).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
+    const g = new THREE.Group(); root.add(g); meshes.push(g);
+    const hk = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), clay('#e63946')); g.add(hk); const bar = new THREE.Mesh(boxG, clay('#adb5bd')); bar.scale.set(1, 0.16, 1); bar.position.y = -0.45; g.add(bar); rt(hk, bar);
+    const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 6), clay('#333')); root.add(cab); meshes.push(cab);
+    const m = {type:'crane', id, x, railY, z1, z2, hookY, body, g, cab, val:0}; mechs.push(m); return m; }
+  function ball(id, x, y, z, r){ const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinearDamping(0.2).setAngularDamping(0.3).setCcdEnabled(true));
+    world.createCollider(RAPIER.ColliderDesc.ball(r).setDensity(12).setFriction(0.9).setRestitution(0.2).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
+    const g = new THREE.Group(); root.add(g); meshes.push(g); const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), clay('#ef476f')); m.castShadow = true; g.add(m);
+    const st = new THREE.Mesh(new THREE.TorusGeometry(r*1.001, r*0.12, 6, 30), clay('#ffffff')); g.add(st); return addProp(id, body, g); }
+  function ledges(x, z, top, n, face){ // climbable step ledges up a wall face (solo route)
+    for (let i=0;i<n;i++){ const y = top - (n - i)*1.25 + 0.15; S(x + (i % 2 ? 0.9 : -0.9), y, z + face*0.45, 1.8, 0.3, 0.9, PAL.wall, {noTrim:true}); } }
+  const P = id => doorsState[id] > 0;
+
   // ---------- levels ----------
   const LEVELS = [
-    {name:'구름 정원', hint:'꿈 1 · 구름 정원', sky:'#a9d1f5', build(N){
+    {name:'구름 마당', sky:'#a9d1f5', build(N){
       island(0, 0, 12, 12, 0, PAL.floor); cps.push({zn:zone(-6,-1,-6, 6,6,6), at:V(0, 1.3, 0)});
-      sign(0, 2.6, -3.5, '왼손 · 오른손으로 잡기');
-      propBox('c1', 3, 0.5, 2.5, 1, 1, 1, PAL.crate, 25, {crate:true});
-      // ledge wall
-      S(0, 0.3, 11, 12, 2.6, 10, PAL.floor2); sign(0, 3.5, 5.6, '위를 보고 잡기 → 아래를 보며 앞으로');
-      cps.push({zn:zone(-6,1.4,6.5, 6,8,15.5), at:V(0, 2.9, 10)});
-      // door wall with plate + crate
-      S(-3.8, 3.1, 16.25, 4.4, 3, 0.5, PAL.wall); S(3.8, 3.1, 16.25, 4.4, 3, 0.5, PAL.wall); S(0, 4.3, 16.25, 3.2, 0.6, 0.5, PAL.wall);
-      const d = kin('door1', 0, 2.9, 16.25, 3.1, 2.6, 0.4, PAL.door); d.type = 'slide'; d.dy = 2.7; mechs.push(d);
-      plate('p1', -3.5, 1.6, 12, 1); propBox('c2', 3.5, 2.2, 12.5, 1.1, 1.1, 1.1, PAL.crate, 25, {crate:true});
-      sign(0, 4.1, 13.8, '상자를 노란 발판 위로');
-      // after door
-      S(0, 0.3, 21.25, 12, 2.6, 9.5, PAL.floor);
-      cps.push({zn:zone(-6,1.4,16.6, 6,8,26), at:V(0, 2.9, 19)});
-      const lv = lever('l1', -4, 1.6, 22.5); sign(-4, 3.9, 22.5, '레버를 잡고 당기기');
-      const br = kin('bridge1', 0, 1.35, 28.5, 3.4, 0.5, 5, PAL.bridge); br.type = 'draw'; br.hinge = V(0, 1.35, 31); mechs.push(br);
-      mechs.push({type:'leverDoor', id:'l1', lever:lv, door:'bridge1', latch:true});
-      // tower island
-      S(0, 0.3, 38, 12, 2.6, 14, PAL.floor2);
-      cps.push({zn:zone(-6,1.4,31, 6,8,45), at:V(0, 2.9, 34)});
-      S(0, 3.5, 44, 12, 4, 4, PAL.wall2); // wall up to y 5.5
-      S(-2.5, 2.75, 41.6, 2.4, 0.3, 0.8, PAL.wall, {noTrim:true}); S(2.2, 4.0, 41.6, 2.4, 0.3, 0.8, PAL.wall, {noTrim:true});
-      propBox('c3', -3.5, 2.2, 36, 1, 1, 1, PAL.crate2, 25, {crate:true});
-      sign(0, 3.6, 39.5, '턱을 잡고 올라가기');
-      S(0, 5.25, 49, 12, 0.5, 6, PAL.floor);
-      cps.push({zn:zone(-6,5.4,42, 6,12,52), at:V(0, 6.8, 47)});
-      exitPortal(0, 3.5, 55.5); this.exit = zone(-3, -12, 53, 3, 3.6, 58);
+      sign(0, 2.4, -4, N > 1 ? '친구 머리를 밟거나, 잡아서 끌어올려요' : '상자를 쓰거나 벽을 잡고 올라가요');
+      propBox('c1', 3.5, 0.55, 3, 1.1, 1.1, 1.1, PAL.crate, 22, {crate:true});
+      S(0, 1.15, 11, 12, 4.3, 10, PAL.floor2); // high wall 3.3
+      cps.push({zn:zone(-6,3,6.2, 6,10,15.8), at:V(0, 4.6, 10)});
+      // hold-door + inside lever latch
+      S(-3.9, 4.6, 16.25, 4.2, 2.6, 0.5, PAL.wall); S(3.9, 4.6, 16.25, 4.2, 2.6, 0.5, PAL.wall); S(0, 5.6, 16.25, 3.6, 0.6, 0.5, PAL.wall);
+      plate('p1', -4, 3.3, 12.5, 1); propBox('c2', 4, 3.9, 12, 1.1, 1.1, 1.1, PAL.crate2, 22, {crate:true});
+      door('d1', 0, 4.6, 16.25, 3.5, 2.6, 0.4, () => P('p1') || P('l1on'));
+      S(0, 1.15, 21.25, 12, 4.3, 9.5, PAL.floor); cps.push({zn:zone(-6,3,16.6, 6,10,26), at:V(0, 4.6, 19)});
+      const l1 = lever('l1', 3.5, 3.3, 18.5); mechs.push({type:'leverFlag', id:'l1on', lever:l1, latch:true});
+      sign(0, 6.2, 14.5, '한 명이 발판을 밟고 버티면 문이 열려요');
+      // seesaw pit + high ledge
+      S(0, -0.25, 31, 12, 0.5, 10, PAL.floor2); cps.push({zn:zone(-6,-1,26, 6,3,36), at:V(0, 1.5, 28.5)});
+      seesaw('ss1', 0, 1.0, 31.2, 3.4);
+      S(0, 3.25, 41, 12, 7.5, 10, PAL.wall2); // top 7
+      ledges(5, 36, 7, 5, -1);
+      sign(-2.5, 5.4, 27.4, '높은 곳에서 시소에 뛰어내리면 반대편 친구가 날아가요');
+      cps.push({zn:zone(-6,6.8,36, 6,14,46), at:V(0, 8.3, 40)});
+      const l2 = lever('l2', -4, 7, 38.5); mechs.push({type:'leverFlag', id:'l2on', lever:l2, latch:true});
+      swing('ramp1', V(-3, 7, 36), 10, Math.PI*0.45, -0.68, () => P('l2on'), {w:2.4, col:'#cdb4db'});
+      S(0, 6.75, 49, 12, 0.5, 6, PAL.floor);
+      exitPortal(0, 5, 55.5); this.exit = zone(-3, -12, 53, 3, 5.2, 58);
       clouds(14, 0, 25, 90);
       return {spawn:V(0, 1.3, -2), voidY:-14};
     }},
@@ -175,6 +205,58 @@ export async function createFall(ctx){
       exitPortal(0, 1.5, W+14.5); this.exit = zone(-3, -12, W+12, 3, 1.6, W+17);
       clouds(14, 0, 30, 90);
       return {spawn:V(0, 1.3, -2), voidY:-14};
+    }},
+    {name:'공사장', sky:'#ffd6a5', build(N){
+      island(0, 0, 14, 12, 0, PAL.floor); cps.push({zn:zone(-7,-1,-6, 7,6,6), at:V(0, 1.3, -2)});
+      // counterweight elevator: A goes down when heavier, B rises to the ledge
+      elevator('el', [-8.5, 2.5], [8.5, 8.5], 0.3, 4.8);
+      propBox('c7', -5.5, 0.6, -2, 1.1, 1.1, 1.1, PAL.crate, 22, {crate:true}); propBox('c8', -4, 0.6, -3.5, 1.1, 1.1, 1.1, PAL.crate2, 22, {crate:true});
+      sign(0, 3.2, -1, N > 1 ? '노란 판이 더 무거우면 파란 판이 올라가요 (사람 + 상자)' : '노란 판에 상자 두 개 → 파란 판 타고 위로');
+      S(0, 2.2, 10, 14, 5.8, 8, PAL.wall); // ledge top 5.1? (center 2.2, h 5.8 -> top 5.1)
+      cps.push({zn:zone(-7,4.9,6, 7,12,14), at:V(0, 6.4, 9)});
+      const l3 = lever('l3', 4.5, 5.1, 11.5); mechs.push({type:'leverFlag', id:'l3on', lever:l3, latch:true});
+      swing('ramp3', V(-5, 5.1, 6), 9, Math.PI*0.45, -0.62, () => P('l3on'), {w:2.4, col:'#cdb4db'});
+      sign(0, 7.3, 8, '위에 올라간 사람이 레버로 경사로 내려주기');
+      // crane across the void
+      crane('cr', 0, 10.6, 13.2, 25.8, 7.4); plate('call', -3.5, 5.1, 12.2, 1, 1.4, 1.4);
+      sign(-3.5, 6.9, 12.6, '발판을 밟는 동안 갈고리가 이쪽으로 와요');
+      S(0, 2.2, 30, 14, 5.8, 8, PAL.floor2); cps.push({zn:zone(-7,4.9,26, 7,12,34), at:V(0, 6.4, 29)});
+      // ball into the cup -> final gate
+      S(-4.5, 6.1, 30.5, 3.5, 2, 4, PAL.wall); ball('bb', -4.5, 8.2, 30.5, 0.85);
+      S(0, 5.0, 33.5, 14, 0.2, 1, '#e5e5e5', {noTrim:true});
+      plate('cup', 4.5, 5.1, 32.5, 1, 1.6, 1.6); S(4.5, 5.4, 33.6, 2.2, 0.6, 0.3, PAL.metal, {noTrim:true}); S(3.25, 5.4, 32.5, 0.3, 0.6, 2.2, PAL.metal, {noTrim:true}); S(5.75, 5.4, 32.5, 0.3, 0.6, 2.2, PAL.metal, {noTrim:true});
+      sign(0, 7.6, 31, '빨간 공을 굴려 컵에 넣기 → 문 열림');
+      S(-3.9, 6.6, 34.25, 4.2, 3, 0.5, PAL.wall); S(3.9, 8.6, 34.25, 4.2, 1, 0.5, PAL.wall); S(0, 7.7, 34.25, 3.6, 0.8, 0.5, PAL.wall);
+      door('d3', 0, 6.2, 34.25, 3.5, 2.2, 0.4, () => P('cup'), {latch:true});
+      S(0, 4.85, 38.5, 14, 0.5, 8, PAL.floor);
+      exitPortal(0, 3, 45.5); this.exit = zone(-3, -12, 43, 3, 3.2, 48);
+      clouds(14, 0, 25, 90);
+      return {spawn:V(0, 1.3, -4), voidY:-14};
+    }},
+    {name:'장난감 성', sky:'#cdb4db', build(N){
+      island(0, 0, 14, 10, 0, PAL.floor); cps.push({zn:zone(-7,-1,-5, 7,6,5), at:V(0, 1.3, -2)});
+      // drawbridge: two plates far apart
+      plate('pa', -5.5, 0, 3, 1); plate('pb', 5.5, 0, 3, 1);
+      propBox('c9', 0, 0.6, -3.5, 1.1, 1.1, 1.1, PAL.crate, 22, {crate:true});
+      swing('db', V(0, 0, 5.5), 7, -Math.PI*0.45, 0, () => P('pa') && P('pb'), {dirZ:1, w:3.4, col:'#bc6c25', latch:false});
+      sign(0, 2.6, 2, N > 1 ? '양쪽 발판을 동시에 밟아야 다리가 내려와요' : '한쪽은 상자로 눌러두기');
+      island(0, 17.5, 14, 10, 0, PAL.floor2); cps.push({zn:zone(-7,-1,12.6, 7,6,22.4), at:V(0, 1.3, 15)});
+      // castle wall + seesaw over it; inside lever opens the gate
+      S(-4.6, 3, 23, 4.8, 6, 1, '#adb5bd'); S(4.6, 3, 23, 4.8, 6, 1, '#adb5bd'); S(0, 5, 23, 4.4, 2, 1, '#adb5bd');
+      door('gate', 0, 2, 23, 4.3, 4, 0.6, () => P('l4on'), {col:'#6c584c', latch:true});
+      seesaw('ss2', 0, 0.9, 18.2, 3.4); S(-5, 1.5, 14.8, 3, 3, 3, '#e9c46a'); S(-5, 0.75, 17.4, 2, 1.5, 2.2, '#e9c46a');
+      sign(-5, 4.6, 14.8, '탑에서 시소로 점프 → 친구 발사!');
+      ledges(-6.4, 22.5, 6, 4, -1);
+      island(0, 30, 14, 13, 0, PAL.floor); cps.push({zn:zone(-7,-1,23.6, 7,8,36.5), at:V(0, 1.3, 27)});
+      const l4 = lever('l4', 4, 0, 26.5); mechs.push({type:'leverFlag', id:'l4on', lever:l4, latch:true});
+      // tower: human ladder
+      S(0, 1.9, 36, 8, 3.8, 3, '#e5989b');
+      propBox('c10', -4.5, 0.6, 30, 1.1, 1.1, 1.1, PAL.crate, 22, {crate:true}); propBox('c11', 4.5, 0.6, 31, 1.1, 1.1, 1.1, PAL.crate2, 22, {crate:true});
+      sign(0, 5.4, 33.5, '탑 3.8m · 친구 사다리 또는 상자 쌓기');
+      S(0, 3.55, 40, 8, 0.5, 5, PAL.floor); cps.push({zn:zone(-4,3.5,34.6, 4,10,42.4), at:V(0, 5.2, 39)});
+      exitPortal(0, 1.8, 46); this.exit = zone(-3, -12, 43, 3, 2, 49);
+      clouds(14, 0, 25, 90);
+      return {spawn:V(0, 1.3, -3), voidY:-14};
     }},
   ];
 
@@ -234,7 +316,7 @@ export async function createFall(ctx){
       world.createImpulseJoint(RAPIER.JointData.rope(1.0, {x:s.x, y:s.y, z:s.z}, {x:0, y:0, z:0}), tb, hb, true);
       return {b:hb, c:hc, joint:null, on:false, target:null}; });
     const cl = ctx.color(ctx.myId());
-    return {tb, tc, hands, vis:makeBobMesh(cl, ctx.name(ctx.myId()), true, ctx.cos(ctx.myId())), ko:0, jumpT:0, gnd:false, gBody:null, pv:V(), face:0, lastSafe:null, fallFrom:sp.y, cp:0, held:new Set()};
+    return {tb, tc, hands, vis:makeBobMesh(cl, ctx.name(ctx.myId()), true, ctx.cos(ctx.myId())), ko:0, jumpT:0, gnd:false, gBody:null, pv:V(), face:0, lastSafe:null, fallFrom:sp.y, cp:0, held:new Set(), pulls:{}};
   }
   function makeRemote(id){
     const mk = (shape, m) => { const b = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -100, 0)); world.createCollider(shape.setCollisionGroups(grp(B.REMOTE, B.WORLD | B.PLAYER | B.HAND)).setDensity(1), b); return b; };
@@ -281,7 +363,7 @@ export async function createFall(ctx){
     let mv = V().addScaledVector(camF, inp.my).addScaledVector(camR, inp.mx); if (mv.length() > 1) mv.normalize();
     if (bob.ko <= 0){
       let platV = V();
-      if (bob.gnd && hit){ const pb = hit.collider.parent(); if (pb && pb.isKinematic()){ const hp = V(p.x, p.y - gd, p.z), c = v3(pb.translation()), w = v3(pb.angvel()); platV = v3(pb.linvel()).add(w.cross(hp.clone().sub(c))); } }
+      if (bob.gnd && hit){ const pb = hit.collider.parent(); if (pb && pb.isKinematic() && !Object.values(remote).some(r => r.tb === pb || r.hb.includes(pb))){ const hp = V(p.x, p.y - gd, p.z), c = v3(pb.translation()), w = v3(pb.angvel()); platV = v3(pb.linvel()).add(w.cross(hp.clone().sub(c))); if (platV.length() > 12) platV.setLength(12); } }
       const k = bob.gnd ? Math.min(1, dt*9) : anyGrab ? 0 : Math.min(1, dt*1.6);
       const tv = mv.clone().multiplyScalar(4.3).add(platV);
       lv.x += (tv.x - lv.x)*k; lv.z += (tv.z - lv.z)*k;
@@ -295,6 +377,12 @@ export async function createFall(ctx){
         const pb = hit.collider.parent(); if (pb && pb.isDynamic()) pb.applyImpulseAtPoint({x:0, y:-62*G*dt*0.8, z:0}, {x:p.x, y:p.y - gd, z:p.z}, true);
         if (inp.jump){ lv.y = 7.2 + Math.max(0, platV.y); bob.jumpT = 0.25; bob.gnd = false; ctx.sfx(330, 0.12, 'triangle', 0.06, 1.6); }
       } else if (inp.jump && anyGrab){ /* no jump while hanging */ }
+      // friends holding me: follow their arm target (pull up ledges, carry, human ladder)
+      const held = {};
+      for (const r of Object.values(remote)){ const m = r.tgt; if (!m || !m.gp) continue; m.gp.forEach((gid, k) => { if (gid !== ctx.myId()) return; const key = r.id + k, T = V(m.gt[k*3], m.gt[k*3 + 1], m.gt[k*3 + 2]);
+        if (!bob.pulls[key]){ const o = p.clone().sub(r.h[k]); if (o.length() > 0.7) o.setLength(0.7); bob.pulls[key] = o; }
+        held[key] = 1; const want = T.clone().add(bob.pulls[key]), vd = want.sub(p).multiplyScalar(7); if (vd.length() > 9) vd.setLength(9); lv.lerp(vd, Math.min(1, dt*7)); }); }
+      for (const k in bob.pulls) if (!held[k]) delete bob.pulls[k];
       tb.setLinvel(lv, true);
       // facing: camera when arms raised, else movement
       const armsUp = inp.gl || inp.gr; if (armsUp) bob.face = yaw; else if (mv.length() > 0.2) bob.face = Math.atan2(mv.x, mv.z);
@@ -315,6 +403,7 @@ export async function createFall(ctx){
       const side = V(-SH[i].x*0.62, 0, 0).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), armYaw));
       const reach = 0.78 + Math.max(0, -ap - 0.4)*0.22;
       const tgt = want ? sh.clone().addScaledVector(dir, reach).add(side) : sh.clone().add(V(i ? -0.08 : 0.08, -0.72, 0.06).applyQuaternion(quat));
+      h.tgt = tgt;
       const K = want ? 2600 : 260, C = want ? 120 : 18, Fmax = want ? 1500 : 260;
       const F = tgt.clone().sub(hp).multiplyScalar(K).sub(hv.clone().sub(lv).multiplyScalar(C)); if (F.length() > Fmax) F.setLength(Fmax);
       const I = F.multiplyScalar(dt);
@@ -327,10 +416,11 @@ export async function createFall(ctx){
           const local = wp.clone().sub(v3(t)).applyQuaternion(new THREE.Quaternion(r.x, r.y, r.z, r.w).invert());
           const hl = wp.clone().sub(hp); // hand-local anchor (hand doesn't rotate much; keep small)
           h.joint = world.createImpulseJoint(RAPIER.JointData.spherical({x:hl.x*0.5, y:hl.y*0.5, z:hl.z*0.5}, {x:local.x, y:local.y, z:local.z}), h.b, ob, true);
-          h.obj = ob; ctx.sfx(220 + i*60, 0.06, 'triangle', 0.05);
+          h.obj = ob; h.pid = (Object.values(remote).find(r => r.tb === ob || r.hb.includes(ob)) || {}).id || null; ctx.sfx(220 + i*60, 0.06, 'triangle', 0.05);
+          if (h.pid) ctx.toast(`${ctx.name(h.pid)} 잡았다!`, 800);
           const pid = propOf(ob); if (pid) claim(pid);
         }
-      } else if (!want && h.joint){ world.removeImpulseJoint(h.joint, true); h.joint = null; const pid = propOf(h.obj); if (pid && props[pid]) props[pid].relT = ctx.now(); h.obj = null; }
+      } else if (!want && h.joint){ world.removeImpulseJoint(h.joint, true); h.joint = null; h.pid = null; const pid = propOf(h.obj); if (pid && props[pid]) props[pid].relT = ctx.now(); h.obj = null; }
     });
     // void / checkpoints
     if (p.y < L.voidY){ if (L.exit && inZone(L.exit, {x:p.x, y:L.exit.y1 + 1, z:p.z})) {} else respawn(); }
@@ -366,14 +456,13 @@ export async function createFall(ctx){
     netT -= dt; if (netT > 0) return; netT = 1/15;
     const p = bob.tb.translation(), q = bob.tb.rotation(), v = bob.tb.linvel(), hl = bob.hands[0].b.translation(), hr = bob.hands[1].b.translation();
     const f = n => +n.toFixed(3);
-    ctx.send({t:'Fs', id:ctx.myId(), lv:lvIdx, b:[f(p.x), f(p.y), f(p.z), f(q.x), f(q.y), f(q.z), f(q.w)], v:[f(v.x), f(v.y), f(v.z)], h:[f(hl.x), f(hl.y), f(hl.z), f(hr.x), f(hr.y), f(hr.z)], k:bob.ko > 0 ? 1 : 0, g:bob.gnd ? 1 : 0});
+    ctx.send({t:'Fs', id:ctx.myId(), lv:lvIdx, b:[f(p.x), f(p.y), f(p.z), f(q.x), f(q.y), f(q.z), f(q.w)], v:[f(v.x), f(v.y), f(v.z)], h:[f(hl.x), f(hl.y), f(hl.z), f(hr.x), f(hr.y), f(hr.z)], k:bob.ko > 0 ? 1 : 0, g:bob.gnd ? 1 : 0, gp:bob.hands.map(h => h.joint ? h.pid : null), gt:bob.hands.flatMap(h => h.tgt ? [f(h.tgt.x), f(h.tgt.y), f(h.tgt.z)] : [0, 0, 0])});
     const mine = Object.values(props).filter(o => o.owner === ctx.myId() && !o.body.isSleeping());
     if (mine.length) ctx.send({t:'Fp', lv:lvIdx, p:mine.map(pstate)});
     // give props back to host when released & settled
     if (!amHost()){ const back = Object.values(props).filter(o => o.owner === ctx.myId() && o.relT && ctx.now() - o.relT > 1.5 && !bob.hands.some(h => h.obj === o.body) && !Object.values(props).some(x => x.grp === o.grp && bob.hands.some(h => h.obj === x.body)));
       if (back.length){ for (const o of back){ o.relT = 0; } const grpIds = new Set(back.map(o => o.grp)); const list = Object.values(props).filter(o => grpIds.has(o.grp));
         ctx.send({t:'Fo', ids:list.map(o => o.id), o:hostId(), st:list.map(pstate)}); for (const o of list) setOwner(o, hostId()); } }
-    stateT -= 1/15; if (amHost() && stateT <= 0){ stateT = 1; ctx.send({t:'Fd', lv:lvIdx, s:doorsState}); }
   }
   function onMsg(m, from){
     if (!world) return;
@@ -382,6 +471,8 @@ export async function createFall(ctx){
     else if (m.t === 'Fp'){ for (const s of m.p){ const o = props[s[0]]; if (o && o.owner !== ctx.myId()) o.tgt = s; } }
     else if (m.t === 'Fo'){ const st = m.st || []; m.ids.forEach((id, i) => { const o = props[id]; if (o) setOwner(o, m.o, st[i]); }); }
     else if (m.t === 'Fd'){ if (!amHost()) Object.assign(doorsState, m.s); }
+    else if (m.t === 'Fk'){ if (!amHost()) for (const mm of mechs) if (m.k[mm.id] !== undefined) mm.val = m.k[mm.id]; }
+    else if (m.t === 'Fj'){ if (m.id === ctx.myId()) launch(m.vy, m.vz); }
     else if (m.t === 'Fx'){ if (amHost()) onExit(m.id); }
     else if (m.t === 'Fl'){ if (m.lv >= LEVELS.length) return; loadLevel(m.lv); }
   }
@@ -392,29 +483,70 @@ export async function createFall(ctx){
 
   // ---------- mechanisms (host decides states; everyone animates) ----------
   const shapeCache = {};
+  let kinT = 0, fdSig = '', fdT = 0;
+  function bodiesOn(id, x, y, z, hx, hy, hz){ // dynamic props + players (local torso, remote proxies) overlapping a box
+    const sh = shapeCache[id] || (shapeCache[id] = new RAPIER.Cuboid(hx, hy, hz)); const out = []; const seen = new Set();
+    const remoteT = new Set(Object.values(remote).map(r => r.tb.handle));
+    world.intersectionsWithShape({x, y, z}, {x:0, y:0, z:0, w:1}, sh, c => { const pb = c.parent(); if (!pb || seen.has(pb.handle)) return true; seen.add(pb.handle);
+      if (pb === bob.tb || remoteT.has(pb.handle)) out.push({kind:'player', body:pb}); else if (pb.isDynamic() && !bob.hands.some(h => h.b === pb) && !propOf(pb)?.startsWith?.('r')) out.push({kind:'prop', body:pb});
+      else if (pb.isKinematic() && propOf(pb)) out.push({kind:'prop', body:pb}); return true; });
+    return out;
+  }
+  function playerList(){ // [{id, p:Vector3, vy}]
+    const t = bob.tb.translation(), v = bob.tb.linvel(); const list = [{id:ctx.myId(), p:v3(t), vy:v.y}];
+    for (const r of Object.values(remote)) if (r.tgt) list.push({id:r.id, p:r.p.clone(), vy:r.v.y});
+    return list; }
   function mechTick(dt, T){
-    if (amHost()){
+    const host = amHost();
+    if (host){
       for (const m of mechs){
-        if (m.type === 'plate'){ let n = 0; const seen = new Set();
-          const sh = shapeCache[m.id] || (shapeCache[m.id] = new RAPIER.Cuboid(m.sx/2, 0.35, m.sz/2));
-          world.intersectionsWithShape({x:m.x, y:m.y + 0.4, z:m.z}, {x:0, y:0, z:0, w:1}, sh, c => { const pb = c.parent(); if (pb && pb !== ground && !pb.isFixed() && !seen.has(pb.handle)){ seen.add(pb.handle); if (!bob.hands.some(h => h.b === pb) && !Object.values(remote).some(r => r.hb.includes(pb))) n++; } return true; });
-          m.n = n; doorsState[m.id] = n >= m.need ? 1 : 0; }
+        if (m.type === 'plate'){ const on = bodiesOn(m.id, m.x, m.y + 0.45, m.z, m.sx/2, 0.4, m.sz/2); m.n = on.length; doorsState[m.id] = m.n >= m.need ? 1 : 0; }
+        if (m.type === 'leverFlag'){ if (Math.abs(leverAngle(m.lever)) > 0.6) doorsState[m.id] = 1; else if (!m.latch) doorsState[m.id] = 0; }
         if (m.type === 'leverDoor'){ const a = leverAngle(m.lever); if (Math.abs(a) > 0.7) doorsState[m.door] = 1; else if (!m.latch) doorsState[m.door] = 0; }
         if (m.type === 'leverGate'){ doorsState[m.door] = m.levers.every(l => Math.abs(leverAngle(l)) > 0.6) ? 1 : 0; }
       }
-      // plate-driven doors in level 1
-      if ('p1' in doorsState) doorsState.door1 = doorsState.p1;
+      for (const m of mechs) if (m.cond){ const v = m.cond() ? 1 : 0; if (v || !m.latch) doorsState[m.id] = Math.max(v, m.latch ? (doorsState[m.id] || 0) : 0); }
+      // seesaw dynamics
+      for (const m of mechs) if (m.type === 'seesaw'){
+        let tau = 0; const cosT = Math.cos(m.th), sinT = Math.sin(m.th);
+        for (const pl of playerList()){ const dx = pl.p.x - m.c.x, dz = pl.p.z - m.c.z; if (Math.abs(dx) > 1.4 || Math.abs(dz) > m.L + 0.3) continue;
+          const surf = m.c.y + 0.15 - dz*Math.tan(m.th); const h = pl.p.y - surf; const onIt = h > 0.4 && h < 1.6;
+          if (onIt){ tau += 60*G*dz*0.55; if (!m.on[pl.id] && pl.vy < -4) m.w += 60*(-pl.vy)*dz/900*2.2; }
+          m.on[pl.id] = onIt; }
+        for (const o of Object.values(props)){ const t = o.body.translation(), dz = t.z - m.c.z; if (Math.abs(t.x - m.c.x) < 1.3 && Math.abs(dz) < m.L && t.y - m.c.y < 1.4 && t.y > m.c.y - 0.5) tau += o.body.mass()*G*dz*0.55; }
+        m.w += tau/900*dt; m.w *= Math.exp(-dt*0.9); const prevW = m.w; m.th += m.w*dt;
+        const LIM = 0.36; if (Math.abs(m.th) > LIM){ m.th = Math.sign(m.th)*LIM;
+          if (Math.abs(prevW) > 2.2) for (const pl of playerList()){ const dz = pl.p.z - m.c.z; if (Math.abs(pl.p.x - m.c.x) < 1.4 && Math.abs(dz) > 0.8 && Math.abs(dz) < m.L + 0.3 && m.on[pl.id]){ const up = -prevW*dz; if (up > 3){ const vy = Math.min(15, up*1.1 + 3), vz = Math.sign(dz)*1.6; if (pl.id === ctx.myId()) launch(vy, vz); else ctx.send({t:'Fj', lv:lvIdx, id:pl.id, vy, vz}); } } }
+          m.w = -m.w*0.15; }
+        m.val = m.th; }
+      // counterweight elevator
+      for (const m of mechs) if (m.type === 'elev'){
+        const wOf = (p, y) => bodiesOn(m.id + p[0] + p[1], p[0], y + 0.9, p[1], 1.4, 0.8, 1.4).length;
+        m.wA = wOf(m.a, m.base - m.val); m.wB = wOf(m.b, m.base + m.val);
+        const tgt = clamp(m.wA - m.wB, -1, 1)*m.range; m.val += clamp(tgt - m.val, -dt*1.6, dt*1.6); }
+      // crane: drifts to far end unless the call plate is pressed
+      for (const m of mechs) if (m.type === 'crane'){ const span = Math.abs(m.z2 - m.z1), sp = 1.3/span; m.val = clamp(m.val + (P('call') ? -sp*1.6 : sp)*dt, 0, 1); }
     }
+    // animate everything (clients use received values)
     for (const m of mechs){
-      if (m.type === 'plate'){ const on = (doorsState[m.id] || 0) > 0; m.m.position.y = m.y + (on ? 0.0 : 0.06); m.m.material = clay(on ? '#80ed99' : PAL.plate, {emissive:on ? '#2d6a4f' : '#7a5c00', emissiveIntensity:0.3});
-        if (amHost() && m.shown !== m.n){ m.shown = m.n; } }
+      if (m.type === 'plate'){ const on = (doorsState[m.id] || 0) > 0; m.m.position.y = m.y + (on ? 0.0 : 0.06); m.m.material = clay(on ? '#80ed99' : PAL.plate, {emissive:on ? '#2d6a4f' : '#7a5c00', emissiveIntensity:0.3}); }
       if (m.type === 'slide' || m.type === 'draw'){ const want = doorsState[m.id] || 0; m.cur += clamp(want - m.cur, -dt*0.8, dt*0.8);
         if (m.type === 'slide'){ const y = m.base.y + m.cur*m.dy; m.body.setNextKinematicTranslation({x:m.base.x, y, z:m.base.z}); m.g.position.set(m.base.x, y, m.base.z); }
-        else { const a = (1 - m.cur)*(-Math.PI/2); const qq = eul(a, 0, 0); const off = V(0, 0, -2.5).applyQuaternion(qq); const c = m.hinge.clone().add(off);
+        else { const a0 = m.a0 ?? -Math.PI/2, a1 = m.a1 ?? 0, len = m.len || 5, dz = m.dirZ ?? -1; const a = a0 + (a1 - a0)*m.cur; const qq = eul(a, 0, 0); const off = V(0, 0, dz*len/2).applyQuaternion(qq); const c = m.hinge.clone().add(off);
           m.body.setNextKinematicTranslation(c); m.body.setNextKinematicRotation(qq); m.g.position.copy(c); m.g.quaternion.copy(qq); } }
       if (m.type === 'spin'){ const qq = eul(0, T*m.w, 0); m.body.setNextKinematicTranslation(m.c); m.body.setNextKinematicRotation(qq); m.g.position.copy(m.c); m.g.quaternion.copy(qq); }
+      if (m.type === 'seesaw'){ if (!host){ m.th += clamp((m.val || 0) - m.th, -dt*4, dt*4); } const qq = eul(m.th, 0, 0); m.body.setNextKinematicTranslation(m.c); m.body.setNextKinematicRotation(qq); m.g.position.copy(m.c); m.g.quaternion.copy(qq); }
+      if (m.type === 'elev'){ if (!host) m.cur = (m.cur ?? 0) + clamp((m.val || 0) - (m.cur ?? 0), -dt*2, dt*2); else m.cur = m.val; const v = m.cur;
+        for (const [k, p, y] of [['A', m.a, m.base - 0.2 - v], ['B', m.b, m.base - 0.2 + v]]){ const e = m[k]; e.body.setNextKinematicTranslation({x:p[0], y, z:p[1]}); e.g.position.set(p[0], y, p[1]); const top = m.base + 9, cab = m['cab' + k]; cab.position.set(p[0], (y + top)/2, p[1]); cab.scale.y = top - y; m['lab' + k].position.y = y + 2.4; } }
+      if (m.type === 'crane'){ if (!host) m.cur = (m.cur ?? 0) + clamp((m.val || 0) - (m.cur ?? 0), -dt, dt); else m.cur = m.val; const z = m.z1 + (m.z2 - m.z1)*m.cur;
+        m.body.setNextKinematicTranslation({x:m.x, y:m.hookY, z}); m.g.position.set(m.x, m.hookY, z); m.cab.position.set(m.x, (m.hookY + m.railY)/2, z); m.cab.scale.y = m.railY - m.hookY; }
+    }
+    if (host && !ctx.solo()){
+      kinT -= dt; if (kinT <= 0){ kinT = 1/15; const k = {}; for (const m of mechs) if (m.type === 'seesaw' || m.type === 'elev' || m.type === 'crane') k[m.id] = +(+m.val).toFixed(3); if (Object.keys(k).length) ctx.send({t:'Fk', lv:lvIdx, k}); }
+      const sig = JSON.stringify(doorsState); fdT -= dt; if (sig !== fdSig || fdT <= 0){ fdSig = sig; fdT = 1; ctx.send({t:'Fd', lv:lvIdx, s:doorsState}); }
     }
   }
+  function launch(vy, vz){ const lv = bob.tb.linvel(); bob.tb.setLinvel({x:lv.x, y:vy, z:lv.z + vz}, true); bob.jumpT = 0.4; bob.gnd = false; ctx.sfx(200, 0.5, 'sawtooth', 0.1, 4); ctx.stamp('발사!', '', '#ff6b35', 700); }
   function leverAngle(l){ const r = l.body.rotation(); return 2*Math.atan2(r.x, r.w); }
 
   // ---------- frame ----------
@@ -452,5 +584,5 @@ export async function createFall(ctx){
   function start(){ t0 = null; loadLevel(0); }
   function stop(){ clearAll(); }
   const camTarget = () => { if (!bob) return null; const t = bob.tb.translation(); return {x:t.x, y:t.y - 0.3, z:t.z}; };
-  return {start, stop, frame, onMsg, camTarget, get level(){ return lvIdx; }, get bob(){ return bob; }, get props(){ return props; }, get doors(){ return doorsState; }, get world(){ return world; }, levels:LEVELS.length, loadLevel};
+  return {start, stop, frame, onMsg, camTarget, get level(){ return lvIdx; }, get bob(){ return bob; }, get props(){ return props; }, get doors(){ return doorsState; }, get mechs(){ return mechs; }, get world(){ return world; }, levels:LEVELS.length, loadLevel};
 }
