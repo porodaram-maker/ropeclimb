@@ -349,7 +349,9 @@ const lavaY = T => mode === 'lava' ? -1 + Math.max(0, T - 25) * 0.2 : -1.2;
 
 // =================== renderer & scene ===================
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'}); }
+catch(e){ $('boot').innerHTML = '이 브라우저에서는 3D 그래픽(WebGL)을 쓸 수 없어요.<br>크롬이나 사파리 최신 버전, 또는 앱으로 열어주세요.'; $('boot').style.textAlign = 'center'; $('boot').style.padding = '24px'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
