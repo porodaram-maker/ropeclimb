@@ -20,7 +20,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
       - name: 패키지 설치
         run: npm ci || npm install
       - name: 웹 파일을 안드로이드 프로젝트에 복사
