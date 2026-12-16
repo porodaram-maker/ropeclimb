@@ -511,7 +511,7 @@ async function setupComposer(){
     try { const {UnrealBloomPass} = await import('./addons/postprocessing/UnrealBloomPass.js'); const bl = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), 0.22, 0.4, 1.25); c.addPass(bl); } catch(e){ console.warn('bloom', e); }
     c.addPass(new OutputPass());
     try { const {ShaderPass} = await import('./addons/postprocessing/ShaderPass.js'); c.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}}, vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader:'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 t = texture2D(tDiffuse, vUv); vec3 c = t.rgb; float l = dot(c, vec3(.299,.587,.114)); c = mix(vec3(l), c, 1.22); c = (c - .5)*1.1 + .5; c *= vec3(1.02, 1., .98); gl_FragColor = vec4(clamp(c, 0., 1.), t.a); }'})); } catch(e){ console.warn('grade', e); }
+      fragmentShader:'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 t = texture2D(tDiffuse, vUv); vec3 c = t.rgb; float l = dot(c, vec3(.299,.587,.114)); c = mix(vec3(l), c, 1.22); c = (c - .5)*1.1 + .5; c *= vec3(1.02, 1., .98); gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }'})); } catch(e){ console.warn('grade', e); }
     c.setSize(innerWidth, innerHeight); composer = c;
   } catch(e){ console.warn('AO off', e); }
   composerLoading = false;
@@ -900,7 +900,7 @@ const DREAM = {fog:['#bcdcf5','#bcdcf5','#bcdcf5','#bcdcf5'], sky:[[.82,.91,1],[
 function fallCtx(){ return {THREE, scene, raycastTargets, labelSprite, toast, stamp, feed, sfx, fmt, clock, now,
   send:o => send(o), hostId:() => solo ? myId : (isHost ? myId : (hostConn ? hostConn.peer : '')), isHost:() => isHost, solo:() => solo, myId:() => myId, myIdx, players:() => players, humanCount:() => Math.max(1, humans().length),
   rbox, decorate, floatIsland, color:id => COLS[(players.find(p => p.id === id) || {idx:0}).idx], name:nameOf, cos:id => (players.find(p => p.id === id) || {}).cos, yaw:() => yaw, pitch:() => pitch,
-  setSky:(c, alt) => { puzAlt = alt ?? 0.3; const M = Object.assign({}, DREAM); M.fog = [c, c, c, c]; const k = new THREE.Color(c); M.sky = DREAM.sky.map((v, i) => i % 2 ? [k.r*0.55, k.g*0.7, k.b] : [Math.min(1, k.r*1.12), Math.min(1, k.g*1.1), 1]); applyTheme(M); },
+  setSky:(c, alt) => { puzAlt = alt ?? 0.3; const M = Object.assign({}, DREAM); M.fog = [c, c, c, c]; const k = new THREE.Color(c); M.sky = DREAM.sky.map((v, i) => i % 2 ? [k.r*0.55, k.g*0.7, k.b] : [Math.min(1, k.r*1.25 + 0.05), Math.min(1, k.g*1.22 + 0.05), Math.min(1, k.b*1.2 + 0.08)]); applyTheme(M); },
   hud:(h, t, r) => { $('hH').innerHTML = h; $('hT').textContent = t; $('hRank').classList.remove('hide'); $('hRank').textContent = r; },
   finish:secs => { const m = {t:'res', kind:'puzzle', big:fmt(secs), rows:humans().map(pl => prow(pl, 1, ''))}; send(m); handleRes(m); } }; }
 loadFall.preload = () => { setTimeout(() => loadFall().catch(e => console.warn('fall preload', e)), 1500); };
@@ -2281,7 +2281,7 @@ function frame(nowMs){
 $('boot').remove(); show('menu'); loadFall.preload();
 const best = loadBest(); if (best.normaln || best.normal1) $('bestNote').textContent = `내 최고 기록 · 일반 ${fmt(best.normaln || best.normal1)} · 음성 채팅 지원`;
 requestAnimationFrame(frame);
-window.__rc = { get FALL(){return FALL}, inp, keys, setYP:(y, p) => { yaw = y; pitch = p; }, get PZ(){return PZ}, get RACE(){return RACE}, get mode(){return mode}, get WAL(){return WAL}, botThink:(b,id)=>botThink(b,id,0.016,true), get BT(){return BT}, bots, get ARENA(){return ARENA}, get C(){return C}, get mapId(){return mapId}, get arenaId(){return arenaId}, get me(){return me}, get players(){return players}, get remote(){return remote}, get calls(){return calls}, get levels(){return levels}, get started(){return started}, inp, keys, get yaw(){return yaw}, set yaw(v){yaw=v}, clock:()=>clock(), get mode(){return mode} };
+window.__rc = { get sky(){return sky}, get fog(){return scene.fog}, get FALL(){return FALL}, inp, keys, setYP:(y, p) => { yaw = y; pitch = p; }, get PZ(){return PZ}, get RACE(){return RACE}, get mode(){return mode}, get WAL(){return WAL}, botThink:(b,id)=>botThink(b,id,0.016,true), get BT(){return BT}, bots, get ARENA(){return ARENA}, get C(){return C}, get mapId(){return mapId}, get arenaId(){return arenaId}, get me(){return me}, get players(){return players}, get remote(){return remote}, get calls(){return calls}, get levels(){return levels}, get started(){return started}, inp, keys, get yaw(){return yaw}, set yaw(v){yaw=v}, clock:()=>clock(), get mode(){return mode} };
 }
 </script>
 </body>
