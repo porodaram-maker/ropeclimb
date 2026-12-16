@@ -91,6 +91,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <button data-m="puzzle">꿈 탈출<small>물리 협동 퍼즐</small></button>
       <button data-m="battle">뿅망치 배틀<small>3승 먼저</small></button>
       <button data-m="stock">스톡 배틀<small>목숨 3개</small></button>
+      <button data-m="koth">점령전<small>왕관 언덕 먼저 20초</small></button>
+      <button data-m="tiptoe">숨은 발판<small>진짜 길 찾기 레이스</small></button>
       <button data-m="bomb">폭탄 돌리기<small>떨어짐 없음 · 폭탄 든 사람 대쉬</small></button>
     </div>
     <div class="note" style="text-align:left;margin-bottom:-4px">맵</div>
@@ -288,8 +290,8 @@ const PREFIX = 'ropeclimb3d-kr26-';
 const COLS = ['#ff6b35','#2ec4b6','#ffd23f','#c77dff'];
 const G = 24, JV = 9.2, RUN = 5.6, PR = 0.35, PH = 1.7, ROPE = 5.5, PAD_V = 17.5;
 let SUMMIT_H = 200;
-const MODES = {easy:'초보', normal:'일반', lava:'용암', race:'레이스', puzzle:'협동 퍼즐', battle:'뿅망치 배틀', stock:'스톡 배틀', bomb:'폭탄 돌리기'};
-const isBattle = (m = mode) => m === 'battle' || m === 'stock' || m === 'bomb';
+const MODES = {easy:'초보', normal:'일반', lava:'용암', race:'레이스', puzzle:'협동 퍼즐', battle:'뿅망치 배틀', stock:'스톡 배틀', bomb:'폭탄 돌리기', koth:'점령전', tiptoe:'숨은 발판'};
+const isBattle = (m = mode) => m === 'battle' || m === 'stock' || m === 'bomb' || m === 'koth' || m === 'tiptoe';
 const SET_DEF = {sens:1, sensY:1, invY:false, dist:7, fov:64, joy:120, btn:1, btnA:0.9, left:false, vol:0.8, voice:1, narr:true, gfx:(matchMedia('(pointer:coarse)').matches ? 'mid' : 'high')};
 let SET = Object.assign({}, SET_DEF);
 try { Object.assign(SET, JSON.parse(localStorage.getItem('rc3_set') || '{}')); } catch(e){}
@@ -330,6 +332,18 @@ const CLIMB_MAPS = {
     sky:[[.4,.4,.45],[.1,.1,.15],[.85,.5,.3],[.3,.2,.25],[.5,.7,.9],[.15,.2,.35],[.6,.4,.8],[.05,.02,.1]],
     lava:[[.4,.1,0],[1,.55,.1],[1,.95,.5]], lavaName:'쇳물', spire:'#343a40', ring:'#ffd60a', rock:'#495057', start:['#343a40','#ffd60a'],
     force:{1:'heavy', 2:'coop'}, pools:[['conv','mover','hop','cannon'],['conv','cannon','blink','mover','ram'],['conv','ram','cannon','blink'],['cannon','conv','ram','blink']]},
+  candy:{deco:{kind:'mush', grass:'#ffc8dd', flower:['#ff006e','#fb5607','#ffbe0b']}, name:'사탕 왕국', desc:'버섯 트램펄린 · 회전 원판 · 엘리베이터 · 170m', seed:24680, H:170, zones:['젤리 숲','회전 케이크','초콜릿 성'],
+    body:['#ff8fab','#a0c4ff','#cdb4db','#ffafcc'], cap:['#fff0f3','#fdffb6','#caffbf','#ffffff'],
+    fog:['#ffc6d9','#d0f4de','#e4c1f9','#a9def9'],
+    sky:[[1,.8,.88],[.65,.75,1],[.85,1,.9],[.5,.7,.95],[1,.95,.8],[.7,.5,.9],[.95,.85,1],[.3,.2,.5]],
+    lava:[[.5,.2,.05],[.75,.4,.15],[.95,.7,.4]], lavaName:'녹은 초콜릿', spire:'#ff8fab', ring:'#ffffff', rock:'#ffc8dd', start:['#ff8fab','#fff0f3'],
+    force:{1:'coop', 2:'heavy'}, pools:[['mush','hop','disk','lift'],['disk','mush','lift','conv','pad'],['lift','disk','mush','blink','spinner'],['disk','lift','mush','blink','hopN']]},
+  cave:{deco:{kind:'crystal', leaf:['#9b5de5','#00bbf9','#00f5d4'], grass:'#4a4e69', flower:['#00f5d4'], rock:'#3d405b'}, name:'고대 동굴', desc:'굴러오는 바위 · 엘리베이터 · 무너지는 길 · 180m', seed:31337, H:180, zones:['박쥐 굴','지하 호수','수정 정상'],
+    body:['#3d405b','#4a4e69','#22223b','#5c4d7d'], cap:['#9a8c98','#00bbf9','#c9ada7','#f15bb5'],
+    fog:['#3a3556','#2f4a6a','#4a3f72','#5a4a80'],
+    sky:[[.3,.25,.42],[.1,.08,.18],[.25,.38,.55],[.08,.12,.25],[.4,.3,.55],[.12,.08,.22],[.55,.45,.75],[.08,.05,.18]],
+    lava:[[.05,.2,.3],[.1,.6,.8],[.6,1,1]], lavaName:'지하수', spire:'#22223b', ring:'#00f5d4', rock:'#3d405b', start:['#3d405b','#9a8c98'],
+    force:{1:'heavy', 2:'coop'}, pools:[['boulder','hop','lift','crumble'],['boulder','lift','crumble','disk','wall'],['ram','boulder','crumble','lift','beam'],['boulder','crumble','lift','ram','hopN']]},
   sky:{deco:{leaf:['#ffafcc','#ffc8dd','#bde0fe'], grass:'#ffd6e7', flower:['#ffffff','#ff8fab']}, name:'구름 놀이공원', desc:'트램펄린 · 대포 · 돌풍 · 170m', seed:8080, H:170, zones:['솜사탕 광장','회전 그네','하늘 성'],
     body:['#ffafcc','#bde0fe','#cdb4db','#a2d2ff'], cap:['#ffffff','#fff1e6','#ffc8dd','#ffffff'],
     fog:['#ffd6e7','#cde7ff','#e9d5ff','#9fb7ff'],
@@ -398,6 +412,19 @@ function buildCourse(M){
       for (let i=0;i<n;i++){ const u = (i+1)/(n+1)*L - L/2, cx = b.x + dx*u, cz = b.z + dz*u;
         B({x:cx + px*2.6, y:cur.y+0.75, z:cz + pz*2.6, hx:0.35, hy:0.75, hz:0.8, ry:phi, kind:'ram', dyn:{type:'move', a:[cx + px*2.8, cz + pz*2.8], b:[cx - px*2.8, cz - pz*2.8], per:2.4 - t*0.5 + r()*0.4, ph:r()*6}}); }
       cur.x=b.x; cur.z=b.z; cur.s=L/2; next(1.1, 0.3, 1.4); },
+    disk(){ const t = diff(), n = 2 + Math.floor(r()*2);
+      for (let i=0;i<n;i++){ const b = next(R(1.6, 2.2), R(0.1, 0.6), 2.3, 'disk', {dyn:{type:'spin', w:(i % 2 ? -1 : 1)*(0.7 + t*0.7), ph:r()*6}}); b.hy = 0.35; b.y = cur.y - 0.35; }
+      next(1.8, 0.3, 1.4); },
+    lift(){ const t = diff(), H = R(4, 6.5); const a = next(1.6, 0.2, 1.3, 'plat');
+      steer(); const [dx, dz] = dir(), dd = cur.s + 0.4 + 1.2;
+      B({x:cur.x + dx*dd, y:cur.y - 0.3, z:cur.z + dz*dd, hx:1.2, hy:0.3, hz:1.2, ry:phi, kind:'mover', dyn:{type:'lift', y0:cur.y - 0.3, h:H, per:5.5 - t*1.2, ph:r()*6}});
+      cur.x += dx*dd; cur.z += dz*dd; cur.s = 1.2; cur.y += H; next(0.5, 0.1, 1.5); },
+    mush(){ for (let i=0;i<3;i++){ next(R(1.8, 2.6), R(0, 0.5), 1.0, 'mush'); next(R(1.6, 2.2), R(3, 4.2), R(0.9, 1.2)); } },
+    boulder(){ const t = diff(), L = R(10, 13); steer(); const [dx, dz] = dir(), dd = cur.s + 1.0 + L/2;
+      const b = B({x:cur.x + dx*dd, y:cur.y - 0.3, z:cur.z + dz*dd, hx:L/2, hy:0.3, hz:1.25, ry:phi, kind:'plat'});
+      const n = 2 + (t > 0.5 ? 1 : 0); for (let i=0;i<n;i++){ const off = (r() - 0.5)*1.1;
+        B({x:b.x, y:cur.y + 0.75, z:b.z, hx:0.7, hy:0.75, hz:0.7, ry:phi, kind:'ram', ball:true, dyn:{type:'move', a:[b.x + dx*(L/2 - 0.7) - dz*off, b.z + dz*(L/2 - 0.7) + dx*off], b:[b.x - dx*(L/2 - 0.7) - dz*off, b.z - dz*(L/2 - 0.7) + dx*off], per:3.2 - t*0.6 + i*0.4, ph:i*1.7 + r()*2}}); }
+      cur.x = b.x; cur.z = b.z; cur.s = L/2; next(1.1, 0.3, 1.4); },
     coop(){ const a = next(1.8, 0.4, 2.0, 'plat'); const pi = plates.length; plates.push({x:a.x, y:cur.y, z:a.z, r:0.9, heavy:false, i:pi});
       steer(); const [dx,dz] = dir(), L = 6.4, dd = cur.s + L/2;
       const br = B({x:cur.x+dx*dd, y:cur.y-0.15, z:cur.z+dz*dd, hx:L/2, hy:0.15, hz:0.7, ry:phi, kind:'bridge', dyn:{type:'bridge', pl:pi}});
@@ -447,10 +474,11 @@ function buildCourse(M){
 let C = null, dynBoxes = [];
 function updateDyn(T){
   for (const b of dynBoxes){
-    const d = b.dyn; b.px = b.x; b.pz = b.z; b.pry = b.ry;
+    const d = b.dyn; b.px = b.x; b.pz = b.z; b.pry = b.ry; b.py = b.y;
     if (d.type === 'move'){ const u = (1 - Math.cos((T + d.ph) * 2*Math.PI / d.per))/2; b.x = d.a[0] + (d.b[0]-d.a[0])*u; b.z = d.a[1] + (d.b[1]-d.a[1])*u; }
     else if (d.type === 'spin'){ b.ry = (T + d.ph) * d.w; }
     else if (d.type === 'orbit'){ const a = (T + d.ph) * d.w; b.x = Math.cos(a)*d.r; b.z = Math.sin(a)*d.r; }
+    else if (d.type === 'lift'){ const u = (1 - Math.cos((T + d.ph)*2*Math.PI/d.per))/2; b.y = d.y0 + u*d.h; }
     else if (d.type === 'crumble'){ if (b.crT){ const e = T - b.crT; b.shake = e < 0.8; b.off = e >= 0.8 && e < 4.5; if (e >= 4.5 || e < -1){ b.crT = null; b.off = false; b.shake = false; } } }
     else if (d.type === 'bridge'){ const pl = C && C.plates && C.plates[d.pl]; b.off = !(pl && pl.active); b.warn = !!(pl && pl.active && !pl.on && pl.until - T < 0.8); }
     else if (d.type === 'gate'){ const pl = C && C.plates && C.plates[d.pl]; b.off = !!(pl && pl.active); }
@@ -571,7 +599,7 @@ function floatIsland(group, x, y, z, s, top, theme, seed){
   const cone = new THREE.Mesh(new THREE.ConeGeometry(s*0.55, s*0.9, 7), dmat('#9c8573')); cone.rotation.x = Math.PI; cone.position.y = -0.4 - s*0.45; g.add(cone);
   group.add(g); decorate(g, 0, 0, s, s*0.8, 0.4, theme, seed, 0.6);
 }
-const kindCol = {conv:['#3d405b','#f2cc8f'], cannon:['#22223b','#ff6b35'], climb:['#5c4a44','#8a7064'], ice:['#9fe3f5','#e8fbff'], pad:['#2a1a40','#ff3d7f'], rest:['#2a6f68','#7ae582'], summit:['#c9a227','#fff1a8'], beam:null, plat:null};
+const kindCol = {mush:['#fff1e6','#fff1e6'], conv:['#3d405b','#f2cc8f'], cannon:['#22223b','#ff6b35'], climb:['#5c4a44','#8a7064'], ice:['#9fe3f5','#e8fbff'], pad:['#2a1a40','#ff3d7f'], rest:['#2a6f68','#7ae582'], summit:['#c9a227','#fff1a8'], beam:null, plat:null};
 const matCache = {};
 const mat = (c, extra={}) => matCache[c + JSON.stringify(extra)] ||= new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:0.85, flatShading:true}, extra));
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3(), UP = new THREE.Vector3(0,1,0);
@@ -599,8 +627,11 @@ function dynMesh(b, group, tag){
   const col = b.kind==='mover' ? '#f4a261' : b.kind==='spin' ? '#ffe066' : b.kind==='ram' ? '#e63946' : b.kind==='crumble' ? '#c9a66b' : b.kind==='bridge' ? '#7ae5ff' : b.kind==='gate' ? '#9b5de5' : '#8ce99a';
   const tr = b.kind==='blink' || b.kind==='bridge' || b.kind==='gate';
   const m = new THREE.Mesh(unit, mat(col, tr ? {emissive:b.kind==='blink' ? '#1f6b2a' : col, emissiveIntensity:b.kind==='blink' ? 1 : 0.35, transparent:true, opacity:b.kind==='gate' ? 0.85 : 1} : {})); m.scale.set(b.hx*2, b.hy*2, b.hz*2); m.castShadow = m.receiveShadow = true; m.userData.tag = tag; g.add(m);
-  m.geometry = rbox(b.hx*2, b.hy*2, b.hz*2); m.scale.set(1, 1, 1);
-  if (b.kind === 'ram'){ for (const s of [-1, 1]){ const st = new THREE.Mesh(unit, mat('#ffffff')); st.scale.set(b.hx*2 + 0.04, 0.18, b.hz*2 + 0.04); st.position.y = s*b.hy*0.45; g.add(st); } const f = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat('#ffd23f')); f.position.set(0, b.hy + 0.15, 0); g.add(f); }
+  m.geometry = b.kind === 'disk' ? new THREE.CylinderGeometry(b.hx*1.12, b.hx*1.12, b.hy*2, 28) : rbox(b.hx*2, b.hy*2, b.hz*2); m.scale.set(1, 1, 1);
+  if (b.ball){ m.geometry = new THREE.DodecahedronGeometry(b.hx*1.05, 1); m.material = mat('#8d7b68', {flatShading:true}); }
+  if (b.kind === 'disk'){ m.material = mat('#ffafcc'); for (let i=0;i<4;i++){ const st = new THREE.Mesh(new THREE.BoxGeometry(b.hx*2.1, 0.04, 0.25), mat('#ffffff')); st.position.y = b.hy + 0.01; st.rotation.y = i*Math.PI/4; g.add(st); } }
+  if (b.ball || b.kind === 'disk'){ }
+  else if (b.kind === 'ram'){ for (const s of [-1, 1]){ const st = new THREE.Mesh(unit, mat('#ffffff')); st.scale.set(b.hx*2 + 0.04, 0.18, b.hz*2 + 0.04); st.position.y = s*b.hy*0.45; g.add(st); } const f = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat('#ffd23f')); f.position.set(0, b.hy + 0.15, 0); g.add(f); }
   else if (b.kind !== 'spin'){ const c = new THREE.Mesh(unit, mat(b.kind==='crumble' ? '#8d6e4a' : '#ffffff', tr?{transparent:true}:{})); c.scale.set(b.hx*2+0.08, 0.1, b.hz*2+0.08); c.position.y = b.hy; g.add(c); }
   else chickenHeads(g, b, b.hx > 3.5 ? 0.5 : 0.42);
   group.add(g); dynMeshes.push({b, g, m, tag}); raycastTargets.push(m);
@@ -641,6 +672,7 @@ function buildCourseWorld(id){
   for (const pl of C.plates){ const m = new THREE.Mesh(new THREE.CylinderGeometry(pl.r, pl.r, 0.1, 28), new THREE.MeshStandardMaterial({color:'#ff5a5f', emissive:'#ff5a5f', emissiveIntensity:0.45})); m.position.set(pl.x, pl.y + 0.05, pl.z); G.add(m); pl.mesh = m; pl.shown = ''; }
   for (const b of C.boxes){
     if (b.kind === 'conv'){ const m = new THREE.Mesh(unit, new THREE.MeshStandardMaterial({map:convTex, roughness:0.6})); m.scale.set(b.hx*2, 0.02, b.hz*2 - 0.1); m.position.set(b.x, b.y + b.hy + 0.07, b.z); m.rotation.y = -b.ry; m.userData.conv = b.cv; G.add(m); convMeshes.push(m); }
+    if (b.kind === 'mush'){ const cap = new THREE.Mesh(new THREE.SphereGeometry(b.hx*1.5, 16, 8, 0, Math.PI*2, 0, Math.PI/2), mat('#ff595e')); cap.scale.y = 0.55; cap.position.set(b.x, b.y + b.hy, b.z); G.add(cap); for (let i=0;i<5;i++){ const dt2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mat('#ffffff')); const a = i*1.25; dt2.position.set(b.x + Math.cos(a)*b.hx*0.8, b.y + b.hy + 0.45, b.z + Math.sin(a)*b.hx*0.8); G.add(dt2); } }
     if (b.kind === 'cannon'){ const g = new THREE.Group(); const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 1.3, 14, 1, true), mat('#22223b', {side:THREE.DoubleSide})); brl.position.y = 0.7; const dx = b.target[0] - b.x, dz = b.target[2] - b.z, a = Math.atan2(dx, dz); g.rotation.y = a; brl.rotation.x = 0.55; g.add(brl);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.08, 8, 20), mat('#ff6b35')); ring.position.set(0, 1.2, 0.35); ring.rotation.x = Math.PI/2 + 0.55; g.add(ring); g.position.set(b.x, b.y + b.hy - 0.65, b.z); G.add(g);
       const lab = labelSprite('대포 · 올라서면 쾅', '#fff', 'rgba(0,0,0,.5)', 512, 2); lab.position.set(b.x, b.y + b.hy + 2.3, b.z); G.add(lab); }
@@ -716,7 +748,7 @@ const climbers = {};
 function makeClimber(color, name, cos){
   const eq = Object.assign({}, COS.DEFAULT_EQ, cos || {}), pt = COS.paintOf(eq, color); const teamCol = color; color = pt.color;
   const g = new THREE.Group(), col = new THREE.Color(color);
-  const bodyM = new THREE.MeshStandardMaterial({color:col, roughness:pt.metal ? 0.25 : 0.7, metalness:pt.metal});
+  const bodyM = new THREE.MeshStandardMaterial({color:col, roughness:pt.metal ? 0.25 : 0.7, metalness:pt.metal, emissive:pt.glow || '#000', emissiveIntensity:pt.glow ? 0.6 : 0});
   const darkM = new THREE.MeshStandardMaterial({color:col.clone().multiplyScalar(0.55), roughness:0.8});
   const skinM = new THREE.MeshStandardMaterial({color:'#f2c9a0', roughness:0.8});
   const pantM = new THREE.MeshStandardMaterial({color:'#2b2d42', roughness:0.9});
@@ -863,11 +895,12 @@ addEventListener('mousemove', e => { if (document.pointerLockElement !== canvas)
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) mouseG = [0, 0]; });
 let FALL = null, fallLoading = null;
 async function loadFall(){ if (FALL) return FALL; if (!fallLoading) fallLoading = import('./fall.js').then(m => m.createFall(fallCtx())).then(f => (FALL = f)); return fallLoading; }
+let puzAlt = 0.3;
 const DREAM = {fog:['#bcdcf5','#bcdcf5','#bcdcf5','#bcdcf5'], sky:[[.82,.91,1],[.36,.6,.93],[.82,.91,1],[.36,.6,.93],[.82,.91,1],[.36,.6,.93],[.82,.91,1],[.36,.6,.93]], lava:[[.9,.9,1],[.9,.9,1],[1,1,1]]};
 function fallCtx(){ return {THREE, scene, raycastTargets, labelSprite, toast, stamp, feed, sfx, fmt, clock, now,
   send:o => send(o), hostId:() => solo ? myId : (isHost ? myId : (hostConn ? hostConn.peer : '')), isHost:() => isHost, solo:() => solo, myId:() => myId, myIdx, players:() => players, humanCount:() => Math.max(1, humans().length),
   rbox, decorate, floatIsland, color:id => COLS[(players.find(p => p.id === id) || {idx:0}).idx], name:nameOf, cos:id => (players.find(p => p.id === id) || {}).cos, yaw:() => yaw, pitch:() => pitch,
-  setSky:c => { const M = Object.assign({}, DREAM); M.fog = [c, c, c, c]; const k = new THREE.Color(c); M.sky = DREAM.sky.map((v, i) => i % 2 ? [k.r*0.55, k.g*0.7, k.b] : [Math.min(1, k.r*1.12), Math.min(1, k.g*1.1), 1]); applyTheme(M); },
+  setSky:(c, alt) => { puzAlt = alt ?? 0.3; const M = Object.assign({}, DREAM); M.fog = [c, c, c, c]; const k = new THREE.Color(c); M.sky = DREAM.sky.map((v, i) => i % 2 ? [k.r*0.55, k.g*0.7, k.b] : [Math.min(1, k.r*1.12), Math.min(1, k.g*1.1), 1]); applyTheme(M); },
   hud:(h, t, r) => { $('hH').innerHTML = h; $('hT').textContent = t; $('hRank').classList.remove('hide'); $('hRank').textContent = r; },
   finish:secs => { const m = {t:'res', kind:'puzzle', big:fmt(secs), rows:humans().map(pl => prow(pl, 1, ''))}; send(m); handleRes(m); } }; }
 loadFall.preload = () => { setTimeout(() => loadFall().catch(e => console.warn('fall preload', e)), 1500); };
@@ -1112,6 +1145,7 @@ function step(dt, T){
     p.ice = gb.kind === 'ice';
     if (gb.kind === 'pad'){ p.vy = PAD_V; p.onG = false; fart(); puff(p.x, p.y, p.z); }
     if (gb.kind === 'conv'){ p.x += gb.conv[0]*dt; p.z += gb.conv[1]*dt; }
+    if (gb.kind === 'mush'){ p.vy = 13.5; p.onG = false; sfx(260, 0.25, 'sine', 0.1, 2.6); puff(p.x, p.y, p.z); }
     if (gb.kind === 'crumble' && !gb.crT){ gb.crT = clock(); send({t:'cr', i:W.boxes.indexOf(gb), at:+gb.crT.toFixed(2)}); sfx(160, 0.3, 'sawtooth', 0.05, 0.6); }
     if (gb.kind === 'cannon'){ if (p.canT === undefined || p.canB !== gb){ p.canT = 0.75; p.canB = gb; sfx(200, 0.6, 'square', 0.05, 2.5); } else { p.canT -= dt; if (p.canT <= 0){ const t = gb.flight, tg = gb.target; p.vx = (tg[0] - p.x)/t; p.vz = (tg[2] - p.z)/t; p.vy = (tg[1] - p.y + 0.5*G*t*t)/t; p.onG = false; p.canT = undefined; p.canB = null; boom(); puff(p.x, p.y, p.z); } } }
     else { p.canT = undefined; p.canB = null; }
@@ -1219,6 +1253,11 @@ function handle(m, from){
   else if (m.t === 'sw'){ if (climbers[m.id]) climbers[m.id].slapT = 0.35; if (isHost) sendExcept(m, from); }
   else if (m.t === 'br'){ if (!BT) return; BT.round = m.r; BT.rt0 = m.rt0; BT.scores = m.scores; BT.ending = false; applyRound(); }
   else if (m.t === 'ko'){ if (!BT) return; if (isHost) hostKO(m.id, m.by); else showKO(m.id, m.by, m.lv, m.boom); }
+  else if (m.t === 'tt'){ if (isHost) sendExcept(m, from); const t = ARENA && ARENA.tiles[m.i]; if (t && !t.crT) t.crT = m.at; }
+  else if (m.t === 'ts'){ if (isHost) sendExcept(m, from); const t = ARENA && ARENA.tiles[m.i]; if (t && !t.safe){ t.safe = true; t.mesh.material.color.set('#7ae582'); } }
+  else if (m.t === 'ttf'){ if (isHost && BT) tipFin(m.id, m.t); }
+  else if (m.t === 'ttn'){ if (BT){ BT.fin[m.id] = BT.fin[m.id] ?? 0; BT.first = m.first; feed(`${nameOf(m.id)} ${m.n}등 도착!`); if (m.id === myId) stamp(`${m.n}등!`, '건넜다!', '#2ec4b6', 1800); } }
+  else if (m.t === 'kh'){ if (BT){ BT.hill = m.s; BT.cont = m.c; } }
   else if (m.t === 'rsp'){ if (BT) doRsp(m.id); }
   else if (m.t === 're'){ if (BT) showRoundEnd(m); }
   else if (m.t === 'bw'){ if (BT) showBattleWin(m); }
@@ -1289,7 +1328,7 @@ function show(id){
   if (!g){ $('stam').classList.add('hide'); $('joy').classList.add('hide'); $('help').classList.add('hide'); }
 }
 let selMap = 'volcano', selArena = 'pink';
-function renderMaps(){ if (mode === 'puzzle'){ $('lMaps').innerHTML = `<button class="on" disabled>${MAP_PZ.name}<small>${MAP_PZ.desc}</small></button>`; return; } fixSel(); const list = mode === 'bomb' ? BOMB_MAPS : isBattle() ? ARENA_MAPS : CLIMB_MAPS, cur = isBattle() ? selArena : selMap; $('lMaps').innerHTML = Object.entries(list).map(([k, v]) => `<button data-k="${k}" class="${k === cur ? 'on' : ''}" ${isHost ? '' : 'disabled'}>${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join(''); }
+function renderMaps(){ if (mode === 'puzzle'){ $('lMaps').innerHTML = `<button class="on" disabled>${MAP_PZ.name}<small>${MAP_PZ.desc}</small></button>`; return; } fixSel(); const list = mode === 'tiptoe' ? TT_MAP : mode === 'bomb' ? BOMB_MAPS : isBattle() ? ARENA_MAPS : CLIMB_MAPS, cur = isBattle() ? selArena : selMap; $('lMaps').innerHTML = Object.entries(list).map(([k, v]) => `<button data-k="${k}" class="${k === cur ? 'on' : ''}" ${isHost ? '' : 'disabled'}>${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join(''); }
 $('lMaps').onclick = e => { const b = e.target.closest('button'); if (!b || !isHost) return; if (isBattle()) selArena = b.dataset.k; else selMap = b.dataset.k; renderMaps(); send({t:'mode', mode, map:selMap, arena:selArena}); };
 function setMaps(m){ if (m.map && CLIMB_MAPS[m.map]) selMap = m.map; if (m.arena && AM(m.arena)) selArena = m.arena; renderMaps(); }
 function setMode(m){ mode = m; setTimeout(renderMaps, 0); for (const b of $('lModes').children) b.classList.toggle('on', b.dataset.m === m); $('lBots').classList.toggle('hide', !isBattle(m) || !isHost); $('lBots').style.display = (isBattle(m) && isHost) ? 'grid' : 'none'; renderBotOpts(); }
@@ -1351,7 +1390,7 @@ function startGame(){
   resetWorld(); syncClimbers();
   $('hDmg').classList.toggle('hide', !isBattle()); $('hLava').classList.add('hide');
   if (isBattle()){
-    BT = {round:0, rt0:clock(), scores:{}, kos:{}, alive:{}, lives:{}, target:mode === 'battle' ? 3 : mode === 'bomb' ? 2 : 1, phase:'count', ending:false, bomb:null, bombT:0, ko:[]};
+    BT = {round:0, rt0:clock(), scores:{}, kos:{}, alive:{}, lives:{}, target:mode === 'battle' ? 3 : mode === 'bomb' ? 2 : 1, hill:{}, fin:{}, phase:'count', ending:false, bomb:null, bombT:0, ko:[]};
     for (const pl of players) BT.alive[pl.id] = true;
     me = Object.assign(newFighter(myIdx()), {got:new Set()}); won = false; started = true;
     if (isHost){ hostT0 = now(); for (const pl of players) if (pl.bot) bots[pl.id] = newFighter(pl.idx); }
@@ -1534,8 +1573,9 @@ const BOMB_MAPS = {
   toybox:{name:'장난감 상자', desc:'블록 탑 파쿠르 · 움직이는 블록', theme:'toy'},
   factory:{name:'폭탄 공장', desc:'컨베이어 바닥 · 펀치 블록', theme:'factory'},
 };
-const AM = id => ARENA_MAPS[id] || BOMB_MAPS[id];
-function fixSel(){ if (mode === 'bomb'){ if (!BOMB_MAPS[selArena]) selArena = 'playground'; } else if (isBattle() && !ARENA_MAPS[selArena]) selArena = 'pink'; }
+const TT_MAP = {tiptoe:{name:'숨은 발판 다리', desc:'가짜 발판은 밟으면 떨어져요', theme:'sky'}};
+const AM = id => ARENA_MAPS[id] || BOMB_MAPS[id] || TT_MAP[id];
+function fixSel(){ if (mode === 'tiptoe'){ selArena = 'tiptoe'; return; } if (mode === 'bomb'){ if (!BOMB_MAPS[selArena]) selArena = 'playground'; } else if (isBattle() && !ARENA_MAPS[selArena]) selArena = 'pink'; }
 function buildBomb(id){
   const cy = 262, boxes = [], tiles = [], rr = rng(id.length*977 + 31);
   const P = (x, z, w, d, h, col, kind='tile', ex={}) => { const t = Object.assign({x, y:cy + h/2 - 0.5, z, hx:w/2, hy:(h + 1)/2, hz:d/2, ry:0, kind, dyn:null, col, chk:0}, ex); t.ring = 0; t.dropAt = Infinity; boxes.push(t); if (kind !== 'block') tiles.push(t); return t; };
@@ -1591,6 +1631,12 @@ function buildBomb(id){
 let arenaId = 'pink', ARENA = null;
 function buildArena(id){
   if (BOMB_MAPS[id]) return buildBomb(id);
+  if (id === 'tiptoe'){ const cy = 262, boxes = [], tiles = [];
+    const T = (x, z, hx, hz, kind, ex={}) => { const t = Object.assign({x, y:cy - 0.5, z, hx, hy:0.5, hz, ry:0, kind, dyn:null, chk:0, ring:0, dropAt:Infinity}, ex); boxes.push(t); tiles.push(t); return t; };
+    T(0, -16, 7.5, 3, 'tile', {col:'#ffd166', start:true}); T(0, 16, 7.5, 3, 'tile', {col:'#80ed99', finish:true});
+    for (let r=0;r<12;r++) for (let c=0;c<7;c++) T((c - 3)*2.05, -11.25 + r*2.05, 0.95, 0.95, 'tt', {r, c, col:'#ff9f1c'});
+    const spawns = [-4.5, -1.5, 1.5, 4.5].map(x => [x, cy, -16]);
+    return {id, cy, S:2.05, boxes, tiles, spin:null, R:16, W:16, D:36, spawns, bn:[], tiptoe:true}; }
   const cy = 262, S = 2.2, boxes = [], tiles = [];
   const T = (x, z, kind='tile', ex={}) => { const t = Object.assign({x, y:cy-0.5, z, hx:1.06, hy:0.5, hz:1.06, ry:0, kind, dyn:null, chk:(Math.round(x/S)+Math.round(z/S))&1}, ex); t.ring = Math.hypot(x, z)/S; boxes.push(t); tiles.push(t); return t; };
   let spin = null, R = 9.4, spawns = [];
@@ -1615,6 +1661,16 @@ function buildArena(id){
   for (const t of tiles) t.dropAt = t.ring < 0.8 ? Infinity : 25 + (maxRing - t.ring)*7;
   return {id, cy, S, boxes, tiles, spin, R, spawns, bn:[]};
 }
+function buildTipWorld(G){
+  for (const t of ARENA.tiles){ const m = new THREE.Mesh(rbox(t.hx*2, t.hy*2, t.hz*2), new THREE.MeshStandardMaterial({color:t.col, roughness:0.5, emissive:'#000'})); m.position.set(t.x, t.y, t.z); m.castShadow = m.receiveShadow = true; m.userData.tag = 'arena'; G.add(m); t.mesh = m; raycastTargets.push(m); }
+  const fin = labelSprite('🏁 도착', '#1b1b1b', 'rgba(128,237,153,.95)', 512, 4); fin.position.set(0, ARENA.cy + 3, 17); G.add(fin);
+  const lab = labelSprite('숨은 발판 · 가짜는 밟으면 떨어져요', '#ffd23f', 'rgba(16,10,24,.8)', 768, 9); lab.position.set(0, ARENA.cy + 7, 22); G.add(lab);
+  ARENA.spawns.forEach((sp, i) => spawnPad(G, sp[0], sp[1], sp[2], i));
+  { const rr = rng(77); for (let i=0;i<10;i++){ const a = i/10*Math.PI*2 + rr(), d = 34 + rr()*25; floatIsland(G, Math.cos(a)*d, ARENA.cy - 10 + rr()*16, Math.sin(a)*d, 5 + rr()*8, '#9be564', CLIMB_MAPS.sky.deco, i*5 + 9); } }
+  recomputeDyn();
+}
+function tipPath(seed){ const r = rng(seed); let c = 3; const path = new Set(); for (let row=0; row<12; row++){ path.add(row*7 + c); if (row < 11 && r() < 0.55){ const nc = clamp(c + (r() < 0.5 ? -1 : 1), 0, 6); path.add(row*7 + nc); c = nc; } } return path; }
+function resetTiptoe(){ const path = tipPath(Math.floor(BT.rt0*100) % 100000 + 7); for (const t of ARENA.tiles) if (t.kind === 'tt'){ t.fake = !path.has(t.r*7 + t.c); t.off = false; t.crT = null; t.safe = false; t.mesh.visible = true; t.mesh.material.color.set(t.col); } BT.fin = {}; BT.first = null; }
 function buildBombWorld(id, G){
   for (const b of ARENA.boxes){
     if (b.dyn){ dynMesh(b, G, 'arena'); continue; }
@@ -1631,7 +1687,7 @@ function buildBombWorld(id, G){
 }
 function buildArenaWorld(id){
   arenaId = id; clearGroup(arenaGroup, 'arena'); ARENA = buildArena(id);
-  const G = arenaGroup; if (ARENA.bomb){ buildBombWorld(id, G); return; }
+  const G = arenaGroup; if (ARENA.bomb){ buildBombWorld(id, G); return; } if (ARENA.tiptoe){ buildTipWorld(G); return; }
   const col = id === 'ice' ? ['#bfe9ff','#e8f8ff'] : id === 'islands' ? ['#8a5a44','#d4592a'] : ['#ff7ab8','#ffd23f'];
   for (const t of ARENA.tiles){
     const m = new THREE.Mesh(unit, new THREE.MeshStandardMaterial({color: t.kind === 'pad' ? '#ff3d7f' : t.bridge ? '#6b4a2b' : col[t.chk], roughness:id === 'ice' ? 0.15 : 0.6, metalness:id === 'ice' ? 0.1 : 0, emissive:'#000000'}));
@@ -1758,11 +1814,14 @@ function botThink(b, id, dt, fight){
     if (td < 2.4 && Math.random() < dt*cfg.guard) ai.guard = 0.5;
     if (tq.y > b.y + 0.8 && b.onG && Math.random() < dt*3) Jp = 1;
   }
+  if (mode === 'koth' && fight){ const hd = Math.hypot(b.x, b.z); if (hd > 1.6 && !(tq && td < 1.6)){ wx = -b.x/hd; wz = -b.z/hd; } }
+  if (mode === 'tiptoe' && fight){ ai.tx = ai.tx ?? (Math.random() - 0.5)*10; if (Math.random() < dt*0.6) ai.tx = clamp(b.x + (Math.random() - 0.5)*5, -6, 6); wx = clamp((ai.tx - b.x)*0.4, -0.7, 0.7); wz = 1; const L = Math.hypot(wx, wz); wx /= L; wz /= L; if (b.onG && Math.random() < dt*(botDiff === 'hard' ? 1.2 : 0.6)) Jp = 1;
+    return [wx*(ai.wait > 0 ? 0 : 1), wz*(ai.wait > 0 ? 0 : 1), Jp, 0]; }
   if (mode === 'bomb' && BT.bomb && fight){ const hq = fpos(BT.bomb.h);
     if (BT.bomb.h !== id && hq){ const dx = b.x - hq.x, dz = b.z - hq.z, l = Math.hypot(dx, dz) || 1; if (l < 6){ wx = dx/l - b.x*0.08; wz = dz/l - b.z*0.08; const L = Math.hypot(wx, wz) || 1; wx /= L; wz /= L; } else { wx *= 0.2; wz *= 0.2; } }
     else if (BT.bomb.h === id && tq){ if (td < 2.1 && b.cd <= 0 && Math.random() < dt*6) battleSlap(b, id); else if (td > 3 && td < 9 && !(b.dashCd > 0) && b.onG && Math.random() < dt*(botDiff === 'hard' ? 2.5 : 1)) doDash(b, Math.atan2(tq.x - b.x, tq.z - b.z), 0.3 + (b.y - tq.y)*0.15); } }
   const r = Math.hypot(b.x, b.z) || 1;
-  if (!ARENA.bomb && (!tileAt(b.x + wx*1.3, b.z + wz*1.3) || !b.onG)){ const k = b.onG ? 0.85 : 1; wx = wx*(1-k) - b.x/r*k; wz = wz*(1-k) - b.z/r*k; }
+  if (!ARENA.bomb && mode !== 'koth' && (!tileAt(b.x + wx*1.3, b.z + wz*1.3) || !b.onG)){ const k = b.onG ? 0.85 : 1; wx = wx*(1-k) - b.x/r*k; wz = wz*(1-k) - b.z/r*k; }
   if (!b.onG && b.vy < -1 && b.y < ARENA.cy - 0.3 && b.airJ > 0 && Math.random() < 0.5) Jp = 1;
   const sp = ARENA.spin; if (sp && b.onG && Math.hypot(b.x - sp.x, b.z - sp.z) < sp.hx + 0.6){ const [lx, lz] = toL(b.x - sp.x, b.z - sp.z, sp.ry); if (Math.abs(lz) < 1.0 && Math.abs(lx) < sp.hx + 0.5 && Math.random() < dt*(1/cfg.react)) Jp = 1; }
   if (ai.guard > 0){ ai.guard -= dt; Gh = 1; }
@@ -1779,9 +1838,10 @@ function applyRound(){
   me = Object.assign(newFighter(myIdx()), {got:new Set()});
   if (isHost) for (const pl of players) if (pl.bot) bots[pl.id] = newFighter(pl.idx);
   for (const t of ARENA.tiles){ t.off = false; t.mesh.visible = true; }
+  if (ARENA.tiptoe) resetTiptoe(); BT.hill = {};
   clearArenaBananas();
   yaw = Math.atan2(-me.x, -me.z); pitch = 0.45; camPos.set(me.x*1.6, me.y + 6, me.z*1.6);
-  stamp(mode === 'stock' ? '스톡 배틀' : `라운드 ${BT.round}`, mode === 'stock' ? '목숨 3개 · 마지막까지 남으면 우승' : mode === 'bomb' ? `폭탄 돌리기 · ${BT.target}승 먼저` : `${BT.target}승 먼저 하는 사람이 우승`, '#ff3d7f', 2200);
+  stamp(mode === 'stock' ? '스톡 배틀' : mode === 'koth' ? '점령전' : mode === 'tiptoe' ? '숨은 발판' : `라운드 ${BT.round}`, mode === 'stock' ? '목숨 3개 · 마지막까지 남으면 우승' : mode === 'koth' ? '가운데 왕관 언덕에 혼자 서 있으면 점수 · 20점 먼저' : mode === 'tiptoe' ? '진짜 발판만 버텨요 · 먼저 건너면 1등' : mode === 'bomb' ? `폭탄 돌리기 · ${BT.target}승 먼저` : `${BT.target}승 먼저 하는 사람이 우승`, '#ff3d7f', 2200);
   [0, 1, 2].forEach(i => setTimeout(() => sfx(i < 2 ? 440 : 880, 0.18, 'square', 0.08), 800 + i*1000));
   $('kP').textContent = '핑';
 }
@@ -1793,10 +1853,10 @@ function onKO(id){
 }
 function hostKO(id, by, boom){
   if (!BT.alive[id]) return; BT.alive[id] = false; if (by && by !== id) BT.kos[by] = (BT.kos[by]||0) + 1;
-  let lv = 0; if (mode === 'stock'){ lv = BT.lives[id] = Math.max(0, (BT.lives[id] ?? 3) - 1); if (!lv) BT.ko.push(id); } else BT.ko.push(id);
+  let lv = 0; if (mode === 'koth'){ lv = BT.lives[id] = 9; } else if (mode === 'stock'){ lv = BT.lives[id] = Math.max(0, (BT.lives[id] ?? 3) - 1); if (!lv) BT.ko.push(id); } else BT.ko.push(id);
   if (BT.bomb && BT.bomb.h === id){ BT.bomb = null; send({t:'bomb', h:null}); if (!boom) setTimeout(() => { if (BT && started && !BT.ending) giveBomb(); }, 1500); }
   send({t:'ko', id, by, lv, boom:!!boom}); showKO(id, by, lv, boom);
-  if (mode === 'stock' && lv > 0){ const r = BT.round; setTimeout(() => { if (!BT || BT.round !== r || BT.ending || !started) return; const m = {t:'rsp', id}; send(m); doRsp(id); }, 2000); }
+  if ((mode === 'stock' || mode === 'koth') && lv > 0){ const r = BT.round; setTimeout(() => { if (!BT || BT.round !== r || BT.ending || !started) return; const m = {t:'rsp', id}; send(m); doRsp(id); }, 2000); }
   checkRoundEnd();
 }
 function doRsp(id){
@@ -1821,6 +1881,7 @@ function showKO(id, by, lv, boom){
 }
 function checkRoundEnd(timeUp){
   if (BT.ending) return;
+  if (mode === 'koth' || mode === 'tiptoe') return;
   let alive = players.filter(pl => BT.alive[pl.id] || (mode === 'stock' && BT.lives[pl.id] > 0)).map(pl => pl.id);
   if (timeUp && alive.length > 1){ const sc = id => (BT.lives[id] || 0)*1000 - ((fpos(id)||{}).dmg ?? (fpos(id)||{}).dm ?? 0); alive.sort((a, b) => sc(b) - sc(a)); for (const id of alive.slice(1)) BT.ko.push(id); alive = alive.slice(0, 1); toast('시간 종료!', 1500); }
   if (alive.length > 1) return;
@@ -1855,6 +1916,41 @@ function bombViz(rT){
   bombMesh.position.set(q.x, q.y + PH + 0.7, q.z); bombMesh.userData.b.material.emissiveIntensity = on ? 0.9 : 0; bombMesh.userData.sp.visible = on; bombMesh.scale.setScalar(1 + (on ? 0.08 : 0));
   if (bb.h === myId && Math.floor(now()*fr/Math.PI) !== bombViz.last){ bombViz.last = Math.floor(now()*fr/Math.PI); if (on) sfx(left < 3 ? 1200 : 900, 0.05, 'square', 0.05); }
 }
+function tipStep(p, id){
+  const gb = p.onG && p.gb; if (!gb || gb.kind !== 'tt') return;
+  if (gb.fake && !gb.crT){ gb.crT = clock(); const i = ARENA.tiles.indexOf(gb); send({t:'tt', i, at:+gb.crT.toFixed(2)}); }
+  else if (!gb.fake && !gb.safe){ gb.safe = true; gb.mesh.material.color.set('#7ae582'); send({t:'ts', i:ARENA.tiles.indexOf(gb)}); }
+}
+function tipFrame(dt, rT, fight){
+  const T = clock();
+  for (const t of ARENA.tiles){ if (!t.crT) continue; const e = T - t.crT; if (e < 0.45){ t.mesh.position.set(t.x + (Math.random() - 0.5)*0.1, t.y, t.z + (Math.random() - 0.5)*0.1); t.mesh.material.color.set('#ff5a5f'); } else if (!t.off){ t.off = true; t.mesh.visible = false; t.mesh.position.set(t.x, t.y, t.z); } }
+  const rescue = (p, idx) => { if (p.y < ARENA.cy - 7){ const sp = ARENA.spawns[idx % 4]; p.x = sp[0]; p.y = sp[1] + 0.3; p.z = sp[2]; p.vx = p.vy = p.vz = 0; } };
+  rescue(me, myIdx()); if (isHost) for (const [id, b] of Object.entries(bots)) rescue(b, (players.find(q => q.id === id) || {idx:0}).idx);
+  if (fight){ tipStep(me, myId); if (isHost) for (const [id, b] of Object.entries(bots)) tipStep(b, id); }
+  const fin = (p, id) => { if (BT.fin[id] === undefined && p.onG && p.gb && p.gb.finish){ const t = +(rT - 3).toFixed(2); if (isHost) tipFin(id, t); else if (id === myId){ BT.fin[id] = t; send({t:'ttf', id, t}); } } };
+  if (fight){ fin(me, myId); if (isHost) for (const [id, b] of Object.entries(bots)) fin(b, id); }
+  if (isHost && fight && !BT.ending){ const all = players.every(pl => BT.fin[pl.id] !== undefined); if (all || (BT.first !== null && rT - 3 - BT.first > 45) || rT > 183) tipEnd(rT); }
+  $('hRank').classList.remove('hide'); $('hRank').textContent = BT.first !== null ? `1등 도착! ${Math.max(0, Math.ceil(45 - (rT - 3 - BT.first)))}초 남음` : '진짜 발판을 찾아 건너세요';
+}
+function tipFin(id, t){ if (BT.fin[id] !== undefined) return; BT.fin[id] = t; if (BT.first === null) BT.first = t; const n = Object.keys(BT.fin).length; const m = {t:'ttn', id, n, first:BT.first}; send(m); feed(`${nameOf(id)} ${n}등 도착!`); if (id === myId) stamp(`${n}등!`, '건넜다!', '#2ec4b6', 1800); }
+function tipEnd(rT){ BT.ending = true; const fins = players.filter(pl => BT.fin[pl.id] !== undefined).sort((a, b) => BT.fin[a.id] - BT.fin[b.id]);
+  const rest = players.filter(pl => BT.fin[pl.id] === undefined).map(pl => ({pl, z:(fpos(pl.id) || {z:-99}).z})).sort((a, b) => b.z - a.z);
+  const rows = [...fins.map((pl, i) => prow(pl, i + 1, fmt(BT.fin[pl.id]))), ...rest.map((o, i) => prow(o.pl, fins.length + i + 1, '못 건넘'))];
+  const m = {t:'res', kind:'tiptoe', rows, big:fins.length ? fmt(BT.fin[fins[0].id]) : ''}; send(m); handleRes(m); }
+let hillMesh = null;
+function kothFrame(dt, rT, fight){
+  if (!hillMesh){ hillMesh = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.1, 8, 48), new THREE.MeshBasicMaterial({color:'#ffd23f'})); ring.rotation.x = Math.PI/2; hillMesh.add(ring);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40), new THREE.MeshBasicMaterial({color:'#ffd23f', transparent:true, opacity:0.22, depthWrite:false})); disc.rotation.x = -Math.PI/2; hillMesh.add(disc);
+    const crown = COS.buildHead('hat_gold'); crown.scale.setScalar(3); crown.position.y = 2.2; hillMesh.add(crown); hillMesh.userData.crown = crown; scene.add(hillMesh); }
+  let top = ARENA.cy; for (const b of ARENA.boxes) if (!b.off && b.kind !== 'spin' && Math.abs(b.x) < b.hx + 0.1 && Math.abs(b.z) < b.hz + 0.1) top = Math.max(top, b.y + b.hy);
+  hillMesh.visible = true; hillMesh.position.set(0, top + 0.05, 0); hillMesh.userData.crown.rotation.y += dt*1.5; hillMesh.userData.crown.position.y = 2.2 + Math.sin(now()*2)*0.2;
+  if (isHost && fight && !BT.ending){
+    const inside = players.filter(pl => BT.alive[pl.id]).filter(pl => { const q = fpos(pl.id); return q && Math.hypot(q.x, q.z) < 2.4 && q.y > top - 1; });
+    if (inside.length === 1){ const id = inside[0].id; BT.hill[id] = (BT.hill[id] || 0) + dt; if (BT.hill[id] >= 20){ BT.ending = true; const rows = [...players].sort((a, b) => (BT.hill[b.id] || 0) - (BT.hill[a.id] || 0)).map((pl, i) => prow(pl, i + 1, `${Math.floor(BT.hill[pl.id] || 0)}점`)); const m = {t:'res', kind:'koth', rows, big:nameOf(id)}; send(m); handleRes(m); } }
+    BT.khT = (BT.khT || 0) - dt; if (BT.khT <= 0){ BT.khT = 0.25; send({t:'kh', s:BT.hill, c:inside.length}); }
+    BT.cont = inside.length; }
+  hillMesh.children[0].material.color.set(BT.cont > 1 ? '#ff5a5f' : '#ffd23f');
+}
 function doDash(p, yw, pt){
   const lp = clamp(pt - 0.25, -0.9, 0.9), h = 15*Math.cos(lp);
   p.vx = Math.sin(yw)*h; p.vz = Math.cos(yw)*h; p.vy = clamp(-Math.sin(lp)*15 + 4, 2.5, 9); p.onG = false; p.dashT = 0.4; p.dashCd = 1.3;
@@ -1869,7 +1965,7 @@ function battleFrame(dt, T){
   const rT = clock() - BT.rt0;
   if (BT.phase === 'count' && rT >= 3){ BT.phase = 'fight'; stamp('뿅!', '밀어서 떨어뜨리세요', '#ffd23f', 900); sfx(880, 0.3, 'square', 0.1); }
   const drops = mode === 'battle';
-  for (const t of ARENA.tiles){ const off = drops && BT.phase !== 'count' && rT > t.dropAt, warn = drops && !off && BT.phase !== 'count' && rT > t.dropAt - 1.6;
+  if (!ARENA.tiptoe) for (const t of ARENA.tiles){ const off = drops && BT.phase !== 'count' && rT > t.dropAt, warn = drops && !off && BT.phase !== 'count' && rT > t.dropAt - 1.6;
     t.off = off; t.mesh.visible = !off; t.mesh.material.emissive.setHex(warn ? (Math.sin(now()*30) > 0 ? 0xff0000 : 0x000000) : 0x000000);
     t.mesh.position.set(t.x + (warn ? (Math.random()-0.5)*0.08 : 0), t.y, t.z + (warn ? (Math.random()-0.5)*0.08 : 0)); }
   if (drops && !BT.sdAnn && BT.phase === 'fight' && rT > 25 - 1.6){ BT.sdAnn = true; toast('바닥이 무너지기 시작합니다!', 2200); }
@@ -1880,7 +1976,9 @@ function battleFrame(dt, T){
     if (mode === 'bomb'){ if (!BT.bomb && !BT.bombWait){ BT.bombWait = true; setTimeout(() => { BT.bombWait = false; if (BT && started && !BT.ending && !BT.bomb) giveBomb(); }, 1200); }
       else if (BT.bomb && rT >= BT.bomb.e){ const h = BT.bomb.h; send({t:'boom', id:h}); const pf = fpos(h); if (pf) pf.koSent = true; hostKO(h, (pf && pf.lastHit && clock() - pf.lastHit.t < 6) ? pf.lastHit.by : null, true); } }
   }
-  bombViz(rT);
+  bombViz(rT); if (hillMesh && mode !== 'koth') hillMesh.visible = false;
+  if (ARENA.tiptoe) tipFrame(dt, rT, fight);
+  if (mode === 'koth') kothFrame(dt, rT, fight);
   // remote smoothing
   for (const r of Object.values(remote)){ if (r.tx === undefined) continue; const k = Math.min(1, dt*14); r.x += (r.tx + (r.vx||0)*0.05 - r.x)*k; r.y += (r.ty + (r.vy||0)*0.05 - r.y)*k; r.z += (r.tz + (r.vz||0)*0.05 - r.z)*k; }
   // my input
@@ -1909,8 +2007,9 @@ function battleFrame(dt, T){
   }
   // KO checks for local fighters
   if (ARENA.bomb){ for (const [p, idx] of [[me, myIdx()], ...Object.entries(bots).map(([id, b]) => [b, (players.find(q => q.id === id) || {idx:0}).idx])]) if (p && p.y < ARENA.cy - 4){ const sp = ARENA.spawns[idx % 4]; p.x = sp[0]; p.y = sp[1] + 0.5; p.z = sp[2]; p.vx = p.vy = p.vz = 0; } }
+  else if (ARENA.tiptoe){}
   else if (BT.alive[myId] && me.y < ARENA.cy - 14) onKO(myId);
-  if (isHost && !ARENA.bomb) for (const id in bots) if (BT.alive[id] && bots[id].y < ARENA.cy - 14) onKO(id);
+  if (isHost && !ARENA.bomb && !ARENA.tiptoe) for (const id in bots) if (BT.alive[id] && bots[id].y < ARENA.cy - 14) onKO(id);
   if (isHost && fight && !BT.ending) checkRoundEnd();
   // network
   sendT -= dt;
@@ -1922,9 +2021,9 @@ function battleFrame(dt, T){
   for (const [id, a] of Object.entries(audios)){ const r = remote[id]; if (!r) continue; const d = Math.hypot(r.x-me.x, r.y-me.y, r.z-me.z); a.volume = clamp(1.2 - d/45, 0.2, 1) * SET.voice; }
   // HUD
   $('hH').innerHTML = mode === 'stock' ? `스톡 배틀<small>목숨 ${'♥'.repeat(BT.lives[myId]||0) || '없음'} · ${BT.alive[myId] ? '생존' : (BT.lives[myId] ? '부활 대기' : '관전 중')}</small>` : `라운드 ${BT.round}<small>${BT.target}승 먼저 · ${BT.alive[myId] ? '생존' : '관전 중'}</small>`;
-  $('hT').textContent = mode === 'stock' ? `스톡 배틀 · 남은 ${fmt(Math.max(0, 153 - rT))}` : mode === 'bomb' ? (BT.bomb ? `폭탄: ${nameOf(BT.bomb.h)}` : '폭탄 돌리기') : `뿅망치 배틀 · ${fmt(Math.max(0, rT - 3))}`;
+  $('hT').textContent = mode === 'stock' ? `스톡 배틀 · 남은 ${fmt(Math.max(0, 153 - rT))}` : mode === 'bomb' ? (BT.bomb ? `폭탄: ${nameOf(BT.bomb.h)}` : '폭탄 돌리기') : `${MODES[mode]} · ${fmt(Math.max(0, rT - 3))}`;
   $('hDmg').innerHTML = players.map(pl => { const q = fpos(pl.id); const dm = pl.id === myId ? me.dmg : q ? (bots[pl.id] ? q.dmg : q.dm || 0) : 0; const out = !BT.alive[pl.id];
-    const tag = mode === 'stock' ? ('♥'.repeat(BT.lives[pl.id]||0) || '✖') : ('★'.repeat(BT.scores[pl.id]||0) || '☆'); const big = mode === 'bomb' ? (BT.bomb && BT.bomb.h === pl.id ? '💣' : out ? '✖' : '🙂') : Math.round(dm) + '%';
+    const tag = mode === 'koth' ? `${Math.floor((BT.hill || {})[pl.id] || 0)}/20` : mode === 'tiptoe' ? (BT.fin && BT.fin[pl.id] !== undefined ? '🏁' : '…') : mode === 'stock' ? ('♥'.repeat(BT.lives[pl.id]||0) || '✖') : ('★'.repeat(BT.scores[pl.id]||0) || '☆'); const big = mode === 'bomb' ? (BT.bomb && BT.bomb.h === pl.id ? '💣' : out ? '✖' : '🙂') : Math.round(dm) + '%';
     return `<span class="${out && !(mode === 'stock' && BT.lives[pl.id] > 0) ? 'out' : ''}" style="color:${COLS[pl.idx]}">${big}<small>${esc(pl.name)} · ${tag}</small></span>`; }).join('');
   $('stam').classList.toggle('hide', !(me.br || me.st < 0.99)); $('stamI').style.width = (me.st*100) + '%'; $('stamI').style.background = me.st < 0.3 ? '#ff4d4d' : '#7ae582';
   $('kG').classList.toggle('on', !!(inp.G || me.br));
@@ -1986,6 +2085,8 @@ function endRace(){
   const m = {t:'res', kind:'race', rows, big:fin.length ? fmt(RACE.fin[fin[0].id]) : ''}; send(m); handleRes(m);
 }
 function handleRes(m){
+  if (m.kind === 'tiptoe') return showResults({title:`숨은 발판 <span>결과</span>`, big:m.big, rows:m.rows});
+  if (m.kind === 'koth') return showResults({title:`${esc(m.big)} <span>점령!</span>`, big:'점령전', rows:m.rows});
   if (m.kind === 'race') showResults({title:`레이스 <span>결과</span>`, big:m.big, rows:m.rows});
   else if (m.kind === 'puzzle') showResults({title:`퍼즐 <span>클리어!</span>`, big:m.big, rows:m.rows, coop:true, extra:[`${MAP_PZ.name} · 클리어 시간 ${m.big}`]});
 }
@@ -2129,6 +2230,8 @@ function frame(nowMs){
     for (const r of Object.values(remote)){ if (r.tx === undefined) continue; r.lx = r.x; r.ly = r.y; r.lz = r.z; const k = Math.min(1, dt*14); r.x += (r.tx + (r.vx||0)*0.05 - r.x)*k; r.y += (r.ty + (r.vy||0)*0.05 - r.y)*k; r.z += (r.tz + (r.vz||0)*0.05 - r.z)*k; }
     if (me.onG && me.gb && me.gb.kind === 'head'){ const r = remote[me.gb.rid]; if (r && r.lx !== undefined){ me.x += r.x - r.lx; me.z += r.z - r.lz; me.y = Math.max(me.y, r.y + PH); } }
     if (me.onG && me.gb && me.gb.dyn && me.gb.dyn.type === 'move'){ me.x += me.gb.x - me.gb.px; me.z += me.gb.z - me.gb.pz; }
+    if (me.onG && me.gb && me.gb.dyn && me.gb.dyn.type === 'lift' && me.gb.py !== undefined){ me.y += me.gb.y - me.gb.py; }
+    if (me.onG && me.gb && me.gb.kind === 'disk' && me.gb.pry !== undefined){ const b = me.gb; const [lx, lz] = toL(me.x - b.x, me.z - b.z, b.pry); const [wx, wz] = toW(lx, lz, b.ry); me.x = b.x + wx; me.z = b.z + wz; yaw -= (b.ry - b.pry)*0.5; }
     acc += dt; let n = 0; while (acc >= 1/120 && n < 10){ step(1/120, T); acc -= 1/120; n++; }
     slapCD = Math.max(0, slapCD - dt);
     if (inp.S){ inp.S = 0; if (solo){ if (climbers[myId]) climbers[myId].slapT = 0.35; sfx(320, 0.15, 'triangle', 0.07, 0.4); narr('혼자서는 때릴 사람이 없습니다. 친구를 부르세요.'); } else doSlap(); }
@@ -2149,7 +2252,7 @@ function frame(nowMs){
   }
   // world anim
   const ly = lavaY(T); lava.position.y = ly; lavaLight.position.set(camPos.x, ly + 6, camPos.z); lavaMat.uniforms.time.value = nowMs/1000;
-  const alt = mode === 'puzzle' && started ? 0.3 : clamp(camTgt.y / SUMMIT_H, 0, 1); sky.material.uniforms.alt.value = alt; sky.material.uniforms.time.value = nowMs/1000; sky.position.copy(camera.position);
+  const alt = mode === 'puzzle' && started ? puzAlt : clamp(camTgt.y / SUMMIT_H, 0, 1); sky.material.uniforms.alt.value = alt; sky.material.uniforms.time.value = nowMs/1000; sky.position.copy(camera.position);
   const zf = alt*3, zi = Math.min(2, Math.floor(zf)); scene.fog.color.copy(fogCols[zi]).lerp(fogCols[zi+1], zf - zi); renderer.setClearColor(scene.fog.color); lavaMat.uniforms.fogC.value.copy(scene.fog.color);
   hemi.intensity = mode === 'puzzle' && started ? 1.0 : 1.2 + alt*0.6; renderer.toneMappingExposure = mode === 'puzzle' && started ? 0.92 : 1.05;
   const st = camTgt; sun.position.set(st.x + 18, st.y + 30, st.z + 10); sun.target.position.copy(st);

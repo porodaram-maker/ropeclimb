@@ -137,6 +137,29 @@ export async function createFall(ctx){
     world.createCollider(RAPIER.ColliderDesc.ball(r).setDensity(12).setFriction(0.9).setRestitution(0.2).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
     const g = new THREE.Group(); root.add(g); meshes.push(g); const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), clay('#ef476f')); m.castShadow = true; g.add(m);
     const st = new THREE.Mesh(new THREE.TorusGeometry(r*1.001, r*0.12, 6, 30), clay('#ffffff')); g.add(st); return addProp(id, body, g); }
+  function ship(id, x, y, z, ph){ // rocking pirate ship (kinematic): deck + rails + mast with steps + crow's nest
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z));
+    const g = new THREE.Group(); root.add(g); meshes.push(g);
+    const part = (cx, cy, cz, sx, sy, sz, col) => { world.createCollider(RAPIER.ColliderDesc.cuboid(sx/2, sy/2, sz/2).setTranslation(cx, cy, cz).setFriction(1).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
+      const m = new THREE.Mesh(ctx.rbox(sx, sy, sz), clay(col)); m.position.set(cx, cy, cz); m.castShadow = m.receiveShadow = true; g.add(m); rt(m); return m; };
+    part(0, -0.25, 0, 7, 0.5, 16, '#c8a27a'); part(0, -1.3, 0, 6, 1.6, 15, '#7f5539'); part(0, -2.3, 0, 4.4, 0.8, 12, '#6b4226');
+    part(-3.6, 0.35, 0, 0.3, 0.7, 16, '#9c6644'); part(3.6, 0.35, 0, 0.3, 0.7, 16, '#9c6644'); part(0, 0.35, -8.1, 7.4, 0.7, 0.3, '#9c6644');
+    part(0, 1.2, 7.3, 4, 2, 1.6, '#9c6644');
+    world.createCollider(RAPIER.ColliderDesc.cylinder(3.6, 0.22).setTranslation(0, 3.6, -1).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 7.2, 10), clay('#6b4226')); mast.position.set(0, 3.6, -1); mast.castShadow = true; g.add(mast); rt(mast);
+    for (let i=0;i<5;i++) part(i % 2 ? 0.45 : -0.45, 0.9 + i*1.15, -1, 0.6, 0.18, 0.5, '#b08968');
+    part(0, 6.6, -1, 2.4, 0.2, 2.4, '#b08968');
+    const sail = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.4, 6, 4), clay('#fff8e7', {side:THREE.DoubleSide})); sail.position.set(0, 4.4, -0.75); g.add(sail);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.6), clay('#222', {side:THREE.DoubleSide})); flag.position.set(0.5, 7.6, -1); g.add(flag);
+    const m = {type:'rock', id, body, g, c:V(x, y, z), per:6.5, amp:0.09, ph}; mechs.push(m); return m; }
+  function cannon(id, x, y, z, ry, target, flight, lev){
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; root.add(g); meshes.push(g);
+    const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 2.6, 18, 1, true), clay('#2b2d42', {side:THREE.DoubleSide, metalness:0.4, roughness:0.4})); brl.rotation.x = Math.PI/2 - 0.6; brl.position.set(0, 1.1, 0.4); g.add(brl);
+    for (const sx of [-1, 1]){ const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.25, 16), clay('#7f5539')); wh.rotation.z = Math.PI/2; wh.position.set(sx*1.25, 0.7, -0.2); g.add(wh); }
+    S(x, y + 0.1, z, 2.4, 0.2, 2.4, '#495057', {noTrim:true});
+    const m = {type:'cannon', id, mouth:V(x, y + 1.0, z), target, flight, lever:lev}; mechs.push(m); return m; }
+  function floatRock(id, x, y, z, sx, sz, per, amp, ph, ax){ const k = kin(id, x, y, z, sx, 0.8, sz, '#adb5bd'); k.type = 'float'; k.c = V(x, y, z); k.per = per; k.amp = amp; k.ph = ph; k.ax = ax; mechs.push(k);
+    const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(Math.min(sx, sz)*0.55, 0), clay('#6c757d')); cr.scale.y = 0.6; cr.position.y = -0.7; k.g.add(cr); return k; }
   function ledges(x, z, top, n, face){ // climbable step ledges up a wall face (solo route)
     for (let i=0;i<n;i++){ const y = top - (n - i)*1.25 + 0.15; S(x + (i % 2 ? 0.9 : -0.9), y, z + face*0.45, 1.8, 0.3, 0.9, PAL.wall, {noTrim:true}); } }
   const P = id => doorsState[id] > 0;
@@ -261,6 +284,47 @@ export async function createFall(ctx){
       clouds(14, 0, 25, 90);
       return {spawn:V(0, 1.3, -3), voidY:-14};
     }},
+    {name:'해적선', deco:{leaf:['#2d6a4f','#52b788'], grass:'#95d5b2', flower:['#ffd166','#ef476f']}, sky:'#90e0ef', build(N){
+      island(0, 0, 12, 10, 0, '#e9d8a6'); cps.push({zn:zone(-6,-1,-5, 6,6,5), at:V(0, 1.3, -2)});
+      S(0, 0.15, 6.5, 2.2, 0.3, 3, '#9c6644'); // gangplank
+      ship('ship1', 0, 0.4, 16.5, 0);
+      sign(0, 3, 3.5, '흔들리는 배에 올라타요 · 돛대 꼭대기는 전망대');
+      propBox('c12', 1.8, 1.4, 14, 1, 1, 1, PAL.crate, 18, {crate:true}); propBox('c13', -1.8, 1.4, 19, 1, 1, 1, PAL.crate2, 18, {crate:true});
+      cps.push({zn:zone(-4,-1,8.4, 4,10,24.6), at:V(0, 2.2, 13)});
+      island(0, 30, 8, 7, 0.5, '#ccd5ae'); cps.push({zn:zone(-4,-1,26.6, 4,6,33.4), at:V(0, 1.8, 29)});
+      const lf = lever('fuse', -2.8, 0.5, 28.2, {spring:true});
+      cannon('can', 1.6, 0.5, 31.2, 0, V(0, 2.4, 55), 1.75, lf);
+      sign(0, 3.2, 27, N > 1 ? '한 명은 레버, 한 명은 대포 안으로!' : '레버 당기고 3초 안에 대포 안으로');
+      ship('ship2', 0, 0.9, 56, 1.7);
+      propBox('c14', 0, 1.9, 52, 1.2, 1.2, 1.2, '#ffd166', 18, {crate:true});
+      cps.push({zn:zone(-4,-1,48, 4,10,64), at:V(0, 2.8, 53)});
+      S(6.6, 1.25, 56, 6, 0.25, 1.2, '#9c6644', {noTrim:true}); sign(6.6, 3, 56, '널빤지 끝에서 뛰어내리기');
+      exitPortal(12.2, -1, 56); this.exit = zone(9.6, -14, 53.4, 14.8, -0.8, 58.6);
+      clouds(14, 0, 35, 100);
+      return {spawn:V(0, 1.3, -3), voidY:-16};
+    }},
+    {name:'우주 정거장', g:7, alt:0.97, deco:{kind:'crystal', leaf:['#9b5de5','#00bbf9','#00f5d4'], grass:'#adb5bd', flower:['#00f5d4'], rock:'#6c757d'}, sky:'#1d1b4f', build(N){
+      island(0, 0, 12, 10, 0, '#dee2e6'); cps.push({zn:zone(-6,-1,-5, 6,6,5), at:V(0, 1.3, -2)});
+      sign(0, 2.6, -3, '저중력! 점프가 아주 높아요');
+      floatRock('fr1', 0, 0.5, 9, 3, 3, 4, 1.2, 0); floatRock('fr2', 2.5, 2.5, 15, 2.6, 2.6, 5, 1.5, 1.3, 1.5); floatRock('fr3', -2, 4.5, 21, 2.6, 2.6, 4.5, 1.5, 2.6, 2);
+      island(0, 28, 12, 8, 6, '#ced4da'); cps.push({zn:zone(-6,5,24, 6,12,32), at:V(0, 7.3, 26)});
+      // airlock: two buttons far apart, each stays lit 3 seconds
+      S(-3.9, 8.2, 32.25, 4.2, 4.4, 0.5, '#6c757d'); S(3.9, 8.2, 32.25, 4.2, 4.4, 0.5, '#6c757d'); S(0, 9.7, 32.25, 3.6, 1.4, 0.5, '#6c757d');
+      const pa = plate('ka', -5, 6, 25, 1, 1.3, 1.3); pa.hold = 3; const pb = plate('kb', 5, 6, 30.5, 1, 1.3, 1.3); pb.hold = 3;
+      door('air', 0, 7.5, 32.25, 3.5, 3, 0.4, () => P('ka') && P('kb'), {col:'#00bbf9', latch:true});
+      sign(0, 10.8, 29, '두 버튼을 3초 안에 같이 누르기');
+      island(0, 37, 12, 9, 6, '#dee2e6'); cps.push({zn:zone(-6,5,32.6, 6,12,41.5), at:V(0, 7.3, 36)});
+      // spinning ring of platforms up to the dock
+      const sp = {type:'spin', id:'ring', body:null, g:null, c:V(0, 8.5, 47), w:0.35}; { const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 8.5, 47)); const g = new THREE.Group(); root.add(g); meshes.push(g);
+        for (let i=0;i<6;i++){ const a = i/6*Math.PI*2, cx = Math.cos(a)*4.2, cz = Math.sin(a)*4.2, cy = i*0.9; world.createCollider(RAPIER.ColliderDesc.cuboid(1.1, 0.2, 1.1).setTranslation(cx, cy, cz).setFriction(1).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
+          const m = new THREE.Mesh(ctx.rbox(2.2, 0.4, 2.2), clay(i % 2 ? '#9b5de5' : '#00bbf9', {emissive:i % 2 ? '#3c096c' : '#023e8a', emissiveIntensity:0.3})); m.position.set(cx, cy, cz); m.castShadow = true; g.add(m); rt(m); }
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 6, 12), clay('#adb5bd')); hub.position.y = 2.5; g.add(hub); sp.body = body; sp.g = g; mechs.push(sp); }
+      sign(0, 9.5, 41, '돌아가는 계단을 타고 위로');
+      island(0, 57, 10, 8, 14, '#e9ecef'); cps.push({zn:zone(-5,13,53, 5,20,61), at:V(0, 15.3, 56)});
+      exitPortal(0, 12, 64); this.exit = zone(-3, -12, 61.5, 3, 12.2, 67);
+      clouds(10, 0, 30, 100);
+      return {spawn:V(0, 1.3, -3), voidY:-16};
+    }},
   ];
 
   // ---------- character (Bob) ----------
@@ -268,7 +332,7 @@ export async function createFall(ctx){
   function makeBobMesh(color, name, isMe, cos){
     const eq = Object.assign({}, COS.DEFAULT_EQ, cos || {}), pt = COS.paintOf(eq, null);
     const tint = pt.color ? new THREE.Color(pt.color) : new THREE.Color('#ffffff').lerp(new THREE.Color(color), 0.45);
-    const skin = new THREE.MeshStandardMaterial({color:tint, roughness:pt.metal ? 0.25 : 0.75, metalness:pt.metal}), capM = new THREE.MeshStandardMaterial({color, roughness:0.6});
+    const skin = new THREE.MeshStandardMaterial({color:tint, roughness:pt.metal ? 0.25 : 0.75, metalness:pt.metal, emissive:pt.glow || '#000', emissiveIntensity:pt.glow ? 0.6 : 0}), capM = new THREE.MeshStandardMaterial({color, roughness:0.6});
     const g = new THREE.Group(); root.add(g);
     const torso = new THREE.Group(); g.add(torso);
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.6, 6, 14), skin); torso.add(body);
@@ -337,10 +401,10 @@ export async function createFall(ctx){
   }
   function loadLevel(i){
     clearAll(); lvIdx = i;
-    world = new RAPIER.World({x:0, y:-G, z:0}); world.timestep = DT;
+    const def0 = LEVELS[i]; world = new RAPIER.World({x:0, y:-(def0.g || G), z:0}); world.timestep = DT;
     ground = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     const def = LEVELS[i]; LVTHEME = def.deco || {}; L = def.build.call(def, ctx.humanCount()); L.exit = def.exit; L.def = def;
-    ctx.setSky(def.sky);
+    ctx.setSky(def.sky, def.alt);
     bob = makeMe();
     for (const pl of ctx.players()) if (pl.id !== ctx.myId() && !pl.bot) remote[pl.id] = makeRemote(pl.id);
     levelT0 = ctx.clock();
@@ -367,7 +431,8 @@ export async function createFall(ctx){
     if (bob.ko <= 0){
       let platV = V();
       if (bob.gnd && hit){ const pb = hit.collider.parent(); if (pb && pb.isKinematic() && !Object.values(remote).some(r => r.tb === pb || r.hb.includes(pb))){ const hp = V(p.x, p.y - gd, p.z), c = v3(pb.translation()), w = v3(pb.angvel()); platV = v3(pb.linvel()).add(w.cross(hp.clone().sub(c))); if (platV.length() > 12) platV.setLength(12); } }
-      const k = bob.gnd ? Math.min(1, dt*9) : anyGrab ? 0 : Math.min(1, dt*1.6);
+      bob.flyT = Math.max(0, (bob.flyT || 0) - dt); if (bob.gnd && bob.jumpT <= 0) bob.flyT = 0;
+      const k = bob.gnd ? Math.min(1, dt*9) : (anyGrab || bob.flyT > 0) ? 0 : Math.min(1, dt*1.6);
       const tv = mv.clone().multiplyScalar(4.3).add(platV);
       lv.x += (tv.x - lv.x)*k; lv.z += (tv.z - lv.z)*k;
       if (anyGrab && !bob.gnd && mv.length() > 0.2){ // swing pumping: push along the swing direction on the input axis
@@ -410,7 +475,7 @@ export async function createFall(ctx){
       const K = want ? 2600 : 260, C = want ? 120 : 18, Fmax = want ? 1500 : 260;
       const F = tgt.clone().sub(hp).multiplyScalar(K).sub(hv.clone().sub(lv).multiplyScalar(C)); if (F.length() > Fmax) F.setLength(Fmax);
       const I = F.multiplyScalar(dt);
-      h.b.applyImpulse(I, true); tb.applyImpulseAtPoint({x:-I.x, y:-I.y, z:-I.z}, sh, true);
+      if (bob.flyT > 0 && !want){ h.b.setLinvel(lv, true); h.b.setTranslation(tgt, true); } else { h.b.applyImpulse(I, true); tb.applyImpulseAtPoint({x:-I.x, y:-I.y, z:-I.z}, sh, true); }
       // grab / release
       if (want && !h.joint){
         const pr = world.projectPoint(hp, true, undefined, grp(0xffff, B.WORLD | B.REMOTE), null, null, c => { const pb = c.parent(); return pb !== tb && pb !== h.b && !bob.hands.some(o => o.b === pb); });
@@ -475,7 +540,7 @@ export async function createFall(ctx){
     else if (m.t === 'Fo'){ const st = m.st || []; m.ids.forEach((id, i) => { const o = props[id]; if (o) setOwner(o, m.o, st[i]); }); }
     else if (m.t === 'Fd'){ if (!amHost()) Object.assign(doorsState, m.s); }
     else if (m.t === 'Fk'){ if (!amHost()) for (const mm of mechs) if (m.k[mm.id] !== undefined) mm.val = m.k[mm.id]; }
-    else if (m.t === 'Fj'){ if (m.id === ctx.myId()) launch(m.vy, m.vz); }
+    else if (m.t === 'Fj'){ if (m.id === ctx.myId()) launch(m.vy, m.vz, m.vx); }
     else if (m.t === 'Fx'){ if (amHost()) onExit(m.id); }
     else if (m.t === 'Fl'){ if (m.lv >= LEVELS.length) return; loadLevel(m.lv); }
   }
@@ -503,7 +568,7 @@ export async function createFall(ctx){
     const host = amHost();
     if (host){
       for (const m of mechs){
-        if (m.type === 'plate'){ const on = bodiesOn(m.id, m.x, m.y + 0.45, m.z, m.sx/2, 0.4, m.sz/2); m.n = on.length; doorsState[m.id] = m.n >= m.need ? 1 : 0; }
+        if (m.type === 'plate'){ const on = bodiesOn(m.id, m.x, m.y + 0.45, m.z, m.sx/2, 0.4, m.sz/2); m.n = on.length; if (m.hold){ if (m.n >= m.need) m.last = T; doorsState[m.id] = T - (m.last ?? -99) < m.hold ? 1 : 0; } else doorsState[m.id] = m.n >= m.need ? 1 : 0; }
         if (m.type === 'leverFlag'){ if (Math.abs(leverAngle(m.lever)) > 0.6) doorsState[m.id] = 1; else if (!m.latch) doorsState[m.id] = 0; }
         if (m.type === 'leverDoor'){ const a = leverAngle(m.lever); if (Math.abs(a) > 0.7) doorsState[m.door] = 1; else if (!m.latch) doorsState[m.door] = 0; }
         if (m.type === 'leverGate'){ doorsState[m.door] = m.levers.every(l => Math.abs(leverAngle(l)) > 0.6) ? 1 : 0; }
@@ -527,6 +592,14 @@ export async function createFall(ctx){
         const wOf = (p, y) => bodiesOn(m.id + p[0] + p[1], p[0], y + 0.9, p[1], 1.4, 0.8, 1.4).length;
         m.wA = wOf(m.a, m.base - m.val); m.wB = wOf(m.b, m.base + m.val);
         const tgt = clamp(m.wA - m.wB, -1, 1)*m.range; m.val += clamp(tgt - m.val, -dt*1.6, dt*1.6); }
+      // cannons: lever starts a countdown, then whoever stands in the barrel flies to the target
+      for (const m of mechs) if (m.type === 'cannon'){
+        if (!m.armed && Math.abs(leverAngle(m.lever)) > 0.6 && T > (m.cool || 0)){ m.armed = T + 3; }
+        doorsState[m.id] = m.armed ? Math.ceil(m.armed - T) : 0;
+        if (m.armed && T >= m.armed){ m.armed = null; m.cool = T + 1.5; doorsState[m.id] = 0;
+          for (const pl of playerList()) if (pl.p.distanceTo(m.mouth) < 1.6){ const t = m.flight, gg = (LEVELS[lvIdx].g || G); const vx = (m.target.x - pl.p.x)/t, vz = (m.target.z - pl.p.z)/t, vy = (m.target.y - pl.p.y + 0.5*gg*t*t)/t;
+            if (pl.id === ctx.myId()) launch(vy, vz, vx); else ctx.send({t:'Fj', lv:lvIdx, id:pl.id, vx, vy, vz}); }
+          ctx.sfx(60, 0.8, 'sawtooth', 0.2, 0.3); } }
       // crane: drifts to far end unless the call plate is pressed
       for (const m of mechs) if (m.type === 'crane'){ const span = Math.abs(m.z2 - m.z1), sp = 1.3/span; m.val = clamp(m.val + (P('call') ? -sp*1.6 : sp)*dt, 0, 1); }
     }
@@ -541,6 +614,10 @@ export async function createFall(ctx){
       if (m.type === 'seesaw'){ if (!host){ m.th += clamp((m.val || 0) - m.th, -dt*4, dt*4); } const qq = eul(m.th, 0, 0); m.body.setNextKinematicTranslation(m.c); m.body.setNextKinematicRotation(qq); m.g.position.copy(m.c); m.g.quaternion.copy(qq); }
       if (m.type === 'elev'){ if (!host) m.cur = (m.cur ?? 0) + clamp((m.val || 0) - (m.cur ?? 0), -dt*2, dt*2); else m.cur = m.val; const v = m.cur;
         for (const [k, p, y] of [['A', m.a, m.base - 0.2 - v], ['B', m.b, m.base - 0.2 + v]]){ const e = m[k]; e.body.setNextKinematicTranslation({x:p[0], y, z:p[1]}); e.g.position.set(p[0], y, p[1]); const top = m.base + 9, cab = m['cab' + k]; cab.position.set(p[0], (y + top)/2, p[1]); cab.scale.y = top - y; m['lab' + k].position.y = y + 2.4; } }
+      if (m.type === 'rock'){ const a = Math.sin(T*2*Math.PI/m.per + m.ph)*m.amp, pch = Math.sin(T*2*Math.PI/(m.per*1.3) + m.ph)*m.amp*0.4, bob2 = Math.sin(T*2*Math.PI/(m.per*0.9) + m.ph)*0.25;
+        const qq = eul(pch, 0, a); const c = {x:m.c.x, y:m.c.y + bob2, z:m.c.z}; m.body.setNextKinematicTranslation(c); m.body.setNextKinematicRotation(qq); m.g.position.set(c.x, c.y, c.z); m.g.quaternion.copy(qq); }
+      if (m.type === 'float'){ const y = m.c.y + Math.sin(T*2*Math.PI/m.per + m.ph)*m.amp, x = m.c.x + Math.sin(T*2*Math.PI/(m.per*1.7) + m.ph)*(m.ax || 0); m.body.setNextKinematicTranslation({x, y, z:m.c.z}); m.g.position.set(x, y, m.c.z); }
+      if (m.type === 'cannon'){ const v = doorsState[m.id] || 0; if (m.shownV !== v){ m.shownV = v; if (m.lab) { root.remove(m.lab); } m.lab = ctx.labelSprite(v ? `발사 ${v}초 전!` : '대포 · 레버를 당기면 3초 뒤 발사', v ? '#fff' : '#2b2d42', v ? 'rgba(230,57,70,.9)' : 'rgba(255,255,255,.92)', 512, 3); m.lab.position.copy(m.mouth).add(V(0, 2.4, 0)); root.add(m.lab); meshes.push(m.lab); } }
       if (m.type === 'crane'){ if (!host) m.cur = (m.cur ?? 0) + clamp((m.val || 0) - (m.cur ?? 0), -dt, dt); else m.cur = m.val; const z = m.z1 + (m.z2 - m.z1)*m.cur;
         m.body.setNextKinematicTranslation({x:m.x, y:m.hookY, z}); m.g.position.set(m.x, m.hookY, z); m.cab.position.set(m.x, (m.hookY + m.railY)/2, z); m.cab.scale.y = m.railY - m.hookY; }
     }
@@ -549,7 +626,7 @@ export async function createFall(ctx){
       const sig = JSON.stringify(doorsState); fdT -= dt; if (sig !== fdSig || fdT <= 0){ fdSig = sig; fdT = 1; ctx.send({t:'Fd', lv:lvIdx, s:doorsState}); }
     }
   }
-  function launch(vy, vz){ const lv = bob.tb.linvel(); bob.tb.setLinvel({x:lv.x, y:vy, z:lv.z + vz}, true); bob.jumpT = 0.4; bob.gnd = false; ctx.sfx(200, 0.5, 'sawtooth', 0.1, 4); ctx.stamp('발사!', '', '#ff6b35', 700); }
+  function launch(vy, vz, vx){ const lv = bob.tb.linvel(); bob.tb.setLinvel(vx !== undefined ? {x:vx, y:vy, z:vz} : {x:lv.x, y:vy, z:lv.z + vz}, true); bob.jumpT = 0.4; bob.flyT = 3; bob.gnd = false; ctx.sfx(200, 0.5, 'sawtooth', 0.1, 4); ctx.stamp('발사!', '', '#ff6b35', 700); }
   function leverAngle(l){ const r = l.body.rotation(); return 2*Math.atan2(r.x, r.w); }
 
   // ---------- frame ----------
