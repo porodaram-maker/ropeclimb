@@ -1195,7 +1195,7 @@ function step(dt, T){
     if (!inside && d2 > PR*PR) continue;
     // land on top (feet circle overlaps by at least a bit)
     if (p.vy <= 0.01 && prevY >= top - 0.06 && p.y <= top + 0.05 && (inside || d2 < (PR*0.7)**2)){
-      p.y = top; if (p.vy < 0) p.vy = 0; p.onG = true; gb = b; continue;
+      p.y = top; if (p.vy < -14 && b.kind !== 'pad' && b.kind !== 'mush'){ p.vy = Math.min(-p.vy*0.3, 5.5); p.vx *= 0.7; p.vz *= 0.7; boing(); continue; } if (p.vy < 0) p.vy = 0; p.onG = true; gb = b; continue;
     }
     if (p.vy > 0 && prevY + PH <= bot + 0.05){ p.y = bot - PH; p.vy = 0; continue; }
     if (top - p.y < 0.4 && top - p.y > -0.06 && !p.cl && b.kind !== 'spin' && b.kind !== 'ram' && b.kind !== 'gate'){ p.y = top; p.vy = Math.max(0, p.vy); p.onG = true; gb = b; continue; }
@@ -1205,8 +1205,8 @@ function step(dt, T){
     const [nx, nz] = toW(nlx, nlz, b.ry);
     p.x += nx*push; p.z += nz*push;
     const vd = p.vx*nx + p.vz*nz; if (vd < 0){ p.vx -= vd*nx; p.vz -= vd*nz; }
-    if (b.kind === 'ram' && push > 0.02){ p.vx += nx*12; p.vz += nz*12; p.vy = Math.max(p.vy, 5); p.cl = null; if (!p.sqT || now() - p.sqT > 0.6){ p.sqT = now(); boing(); } }
-    if (b.kind === 'spin' && push > 0.02){ p.vx += nx*7; p.vz += nz*7; p.vy = Math.max(p.vy, 4); if (!p.sqT || now() - p.sqT > 0.6){ p.sqT = now(); squeak(); } }
+    if (b.kind === 'ram' && push > 0.02){ p.vx += nx*12; p.vz += nz*12; p.vy = Math.max(p.vy, 8); p.cl = null; if (!p.sqT || now() - p.sqT > 0.6){ p.sqT = now(); boing(); } }
+    if (b.kind === 'spin' && push > 0.02){ p.vx += nx*7; p.vz += nz*7; p.vy = Math.max(p.vy, 7); if (!p.sqT || now() - p.sqT > 0.6){ p.sqT = now(); squeak(); } }
   }
   if (p.cl){ const w = p.cl; const want = PR + 0.04; const [cx, cz] = w.c; p.x = w.b.x + cx + w.n[0]*want; p.z = w.b.z + cz + w.n[1]*want; p.onG = false; }
   if (mode === 'puzzle' && !p.cl && p.vy <= 0.01) for (const pl of players){ if (pl.id === myId) continue; const r = remote[pl.id]; if (!r) continue; const top = r.y + PH;
@@ -1824,17 +1824,17 @@ function collideList(p, prevY, list){
     if (Math.abs(lx) > b.hx + PR || Math.abs(lz) > b.hz + PR) continue;
     const cx = clamp(lx, -b.hx, b.hx), cz = clamp(lz, -b.hz, b.hz), ddx = lx - cx, ddz = lz - cz, d2 = ddx*ddx + ddz*ddz, inside = d2 < 1e-8;
     if (!inside && d2 > PR*PR) continue;
-    if (p.vy <= 0.01 && prevY >= top - 0.06 && p.y <= top + 0.05 && (inside || d2 < (PR*0.7)**2)){ p.y = top; if (p.vy < 0) p.vy = 0; p.onG = true; gb = b; continue; }
+    if (p.vy <= 0.01 && prevY >= top - 0.06 && p.y <= top + 0.05 && (inside || d2 < (PR*0.7)**2)){ p.y = top; if (p.vy < -9 && b.kind !== 'pad'){ p.vy = Math.min(-p.vy*0.42, 7); p.vx *= 0.8; p.vz *= 0.8; p.stun = Math.max(p.stun || 0, 0.25); if (p === me) boing(); continue; } if (p.vy < 0) p.vy = 0; p.onG = true; gb = b; continue; }
     if (p.vy > 0 && prevY + PH <= bot + 0.05){ p.y = bot - PH; p.vy = 0; continue; }
     if (top - p.y < 0.4 && top - p.y > -0.06 && b.kind !== 'spin' && b.kind !== 'ram' && b.kind !== 'block'){ p.y = top; p.vy = Math.max(0, p.vy); p.onG = true; gb = b; continue; }
     let nlx, nlz, push;
     if (!inside){ const d = Math.sqrt(d2); nlx = ddx/d; nlz = ddz/d; push = PR - d; }
     else { const px = b.hx - Math.abs(lx) + PR, pz = b.hz - Math.abs(lz) + PR; if (px < pz){ nlx = Math.sign(lx)||1; nlz = 0; push = px; } else { nlx = 0; nlz = Math.sign(lz)||1; push = pz; } }
     const [nx, nz] = toW(nlx, nlz, b.ry); p.x += nx*push; p.z += nz*push;
-    const vd = p.vx*nx + p.vz*nz; if (vd < 0){ p.vx -= vd*nx; p.vz -= vd*nz; }
-    if (b.kind === 'bump' && push > 0.01){ p.vx = nx*13; p.vz = nz*13; p.vy = Math.max(p.vy, 5.5); p.stun = Math.max(p.stun||0, 0.35); p.onG = false; if (p === me || Math.hypot(p.x - camPos.x, p.z - camPos.z) < 25) boing(); }
-    if (b.kind === 'ram' && push > 0.02){ p.vx += nx*9; p.vz += nz*9; p.vy = Math.max(p.vy, 4); p.stun = Math.max(p.stun||0, 0.3); if (p === me) boing(); }
-    if (b.kind === 'spin' && push > 0.02){ p.vx += nx*5; p.vz += nz*5; p.vy = Math.max(p.vy, 3.5); p.stun = Math.max(p.stun||0, 0.25); if (p === me && (!p.sqT || now() - p.sqT > 0.6)){ p.sqT = now(); squeak(); } }
+    const vd = p.vx*nx + p.vz*nz; if (vd < 0){ if (vd < -7 && b.kind !== 'bump'){ p.vx -= vd*nx*1.5; p.vz -= vd*nz*1.5; p.vy = Math.max(p.vy, -vd*0.5); p.stun = Math.max(p.stun || 0, 0.3); if (p === me) boing(); } else { p.vx -= vd*nx; p.vz -= vd*nz; } }
+    if (b.kind === 'bump' && push > 0.01){ p.vx = nx*13; p.vz = nz*13; p.vy = Math.max(p.vy, 8.5); p.stun = Math.max(p.stun||0, 0.35); p.onG = false; if (p === me || Math.hypot(p.x - camPos.x, p.z - camPos.z) < 25) boing(); }
+    if (b.kind === 'ram' && push > 0.02){ p.vx += nx*9; p.vz += nz*9; p.vy = Math.max(p.vy, 7.5); p.stun = Math.max(p.stun||0, 0.3); if (p === me) boing(); }
+    if (b.kind === 'spin' && push > 0.02){ p.vx += nx*5; p.vz += nz*5; p.vy = Math.max(p.vy, 6.5); p.stun = Math.max(p.stun||0, 0.25); if (p === me && (!p.sqT || now() - p.sqT > 0.6)){ p.sqT = now(); squeak(); } }
   }
   p.gb = gb; return gb;
 }
@@ -1867,10 +1867,10 @@ function hitFighter(p, d, by, a, x){
   if (p.inv > 0) return;
   const X = x ? 2.6 : 1;
   const guard = p.br && p.st > 0.05;
-  if (mode === 'bomb' || mode === 'tiptoe' || mode === 'koth'){ const kb = (guard ? 2.5 : 7)*X; p.vx = p.vx*0.3 + d[0]*kb; p.vz = p.vz*0.3 + d[1]*kb; p.vy = Math.max(p.vy, 3.5*Math.sqrt(X) + (x ? 3 : 0)); p.onG = false; p.stun = x ? 0.9 : 0.35; p.lastHit = {by, t:clock()}; if (p === me) boing(); return; }
+  if (mode === 'bomb' || mode === 'tiptoe' || mode === 'koth'){ const kb = (guard ? 2.5 : 7)*X; p.vx = p.vx*0.3 + d[0]*kb; p.vz = p.vz*0.3 + d[1]*kb; p.vy = Math.max(p.vy, 6.5 + (x ? 5 : 0)); p.onG = false; p.stun = x ? 0.9 : 0.35; p.lastHit = {by, t:clock()}; if (p === me) boing(); return; }
   p.dmg = Math.min(999, p.dmg + (guard ? 3 : 9 + Math.random()*5));
   const kb = (4.5 + p.dmg*0.075) * (1 + Math.min(a || 0, 150)/500) * (guard ? 0.35 : 1);
-  p.vx = p.vx*0.3 + d[0]*kb*X; p.vz = p.vz*0.3 + d[1]*kb*X; p.vy = Math.max(p.vy, ((guard ? 1.5 : 3.2) + p.dmg*0.022)*(x ? 1.8 : 1));
+  p.vx = p.vx*0.3 + d[0]*kb*X; p.vz = p.vz*0.3 + d[1]*kb*X; p.vy = Math.max(p.vy, ((guard ? 2 : 5.5) + p.dmg*0.03)*(x ? 1.7 : 1));
   p.onG = false; p.stun = guard ? 0.08 : (0.3 + p.dmg*0.003)*(x ? 2 : 1); if (x){ p.dmg = Math.min(999, p.dmg + 8); } p.lastHit = {by, t:clock()}; if (guard) p.st = Math.max(0, p.st - 0.3);
   if (p === me){ boing(); if (p.dmg > 100 && !p.warned){ p.warned = true; narr(pick(LB.high), true); } }
 }
