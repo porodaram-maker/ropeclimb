@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">로프 클라임 3D</string>
+    <string name="title_activity_main">로프 클라임 3D</string>
+    <string name="package_name">com.example.ropeclimb</string>
+    <string name="custom_url_scheme">com.example.ropeclimb</string>
+</resources>

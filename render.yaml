@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ropeclimb
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: CF_TURN_KEY_ID
+        sync: false
+      - key: CF_TURN_KEY_TOKEN
+        sync: false

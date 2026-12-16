@@ -1,0 +1,6 @@
+{
+  "appId": "com.example.ropeclimb",
+  "appName": "로프 클라임 3D",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

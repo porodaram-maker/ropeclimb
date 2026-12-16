@@ -1,0 +1,10 @@
+{
+  "name": "ropeclimb-server",
+  "version": "0.5.0",
+  "private": true,
+  "description": "로프 클라임 3D: 접속 연결(PeerJS) + 공개 방 목록 + TURN 인증 발급 + 게임 웹페이지",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "^4.21.2", "peer": "^1.0.2" }
+}
