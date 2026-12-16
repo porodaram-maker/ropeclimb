@@ -16,7 +16,7 @@ export async function createFall(ctx){
 
   // ---------- shared materials ----------
   const matCache = {};
-  const clay = (c, o={}) => { const k = c + JSON.stringify(o); if (!matCache[k]) matCache[k] = new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:0.88, metalness:0, flatShading:true}, o)); return matCache[k]; };
+  const clay = (c, o={}) => { const k = c + JSON.stringify(o); if (!matCache[k]) matCache[k] = new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:0.82, metalness:0}, o)); return matCache[k]; };
   const boxG = new THREE.BoxGeometry(1, 1, 1);
   const root = new THREE.Group(); scene.add(root);
   let myRT = [];
@@ -34,7 +34,7 @@ export async function createFall(ctx){
     const q = eul(o.rx, o.ry, o.rz);
     const cd = RAPIER.ColliderDesc.cuboid(sx/2, sy/2, sz/2).setTranslation(x, y, z).setRotation(q).setFriction(o.fr ?? 0.9).setCollisionGroups(grp(B.WORLD, 0xffff));
     const c = world.createCollider(cd, ground);
-    const m = addMesh(boxG, clay(col), V(x, y, z), q, V(sx, sy, sz)); rt(m);
+    const m = addMesh(ctx.rbox(sx, sy, sz), clay(col), V(x, y, z), q, null); rt(m);
     return {c, m};
   }
   function propBox(id, x, y, z, sx, sy, sz, col, dens=25, o={}){
@@ -42,7 +42,7 @@ export async function createFall(ctx){
     const body = world.createRigidBody(bd);
     world.createCollider(RAPIER.ColliderDesc.cuboid(sx/2, sy/2, sz/2).setDensity(dens).setFriction(0.8).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
     const g = new THREE.Group(); root.add(g); meshes.push(g);
-    const m = new THREE.Mesh(boxG, clay(col)); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; g.add(m);
+    const m = new THREE.Mesh(ctx.rbox(sx, sy, sz), clay(col)); m.castShadow = m.receiveShadow = true; g.add(m);
     if (o.crate){ const e = clay('#c77d43'); for (const [a, b, c2] of [[sx+0.02, 0.08, 0.08], [0.08, sy+0.02, 0.08]]) for (const sgn of [-1, 1]){ const s = new THREE.Mesh(boxG, e); s.scale.set(a, b, sz + 0.02); s.position.set(a < 0.5 ? sgn*(sx/2 - 0.04) : 0, b < 0.5 ? sgn*(sy/2 - 0.04) : 0, 0); g.add(s); } }
     return addProp(id, body, g, o);
   }
@@ -50,7 +50,7 @@ export async function createFall(ctx){
   function kin(id, x, y, z, sx, sy, sz, col){ // kinematic box mechanism
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z));
     world.createCollider(RAPIER.ColliderDesc.cuboid(sx/2, sy/2, sz/2).setFriction(0.9).setCollisionGroups(grp(B.WORLD, 0xffff)), body);
-    const g = new THREE.Group(); root.add(g); meshes.push(g); const m = new THREE.Mesh(boxG, clay(col)); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; g.add(m); rt(m);
+    const g = new THREE.Group(); root.add(g); meshes.push(g); const m = new THREE.Mesh(ctx.rbox(sx, sy, sz), clay(col)); m.castShadow = m.receiveShadow = true; g.add(m); rt(m);
     return {id, body, g, base:V(x, y, z), cur:0};
   }
   function sign(x, y, z, text, ry=0){ const s = ctx.labelSprite(text, '#2b2d42', 'rgba(255,255,255,.94)', 1024, 6.5); s.position.set(x, y, z); root.add(s); meshes.push(s); }
@@ -96,11 +96,14 @@ export async function createFall(ctx){
     const lab = ctx.labelSprite('출구 · 뛰어내리세요', '#2b2d42', 'rgba(255,255,255,.95)', 512, 3); lab.position.y = 3.2; g.add(lab);
     return g;
   }
-  function clouds(n, cx, cz, spread){ const cm = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:1, flatShading:true, transparent:true, opacity:0.92});
+  let LVTHEME = {};
+  function scenery(cx, cz, n){ const dg = new THREE.Group(); root.add(dg); meshes.push(dg); for (let i=0;i<n;i++){ const a = i/n*Math.PI*2 + 0.4, d = 34 + (i*37 % 23); ctx.floatIsland(dg, cx + Math.cos(a)*d, -6 + (i*13 % 17), cz + Math.sin(a)*d*1.2, 5 + (i*7 % 9), '#a7c957', LVTHEME, i*19 + 7); } }
+  function clouds(n, cx, cz, spread){ scenery(cx, cz, 9); const cm = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:1, flatShading:true, transparent:true, opacity:0.92});
     for (let i=0;i<n;i++){ const g = new THREE.Group(); const k = 2 + Math.random()*4; for (let j=0;j<5;j++){ const s = new THREE.Mesh(new THREE.IcosahedronGeometry(k*(0.5 + Math.random()*0.5), 1), cm); s.position.set((j-2)*k*0.7, Math.random()*k*0.3, Math.random()*k*0.4); g.add(s); }
       const sx = (Math.random() < 0.5 ? -1 : 1)*(18 + Math.random()*spread*0.5); g.position.set(cx + sx, -22 + Math.random()*16, cz + (Math.random()-0.5)*spread); root.add(g); meshes.push(g); } }
-  function island(x, z, sx, sz, top, col){ // floating island: slab + rocky underside
+  function island(x, z, sx, sz, top, col){ // floating island: slab + rocky underside + scenery
     S(x, top - 0.5, z, sx, 1, sz, col);
+    { const dg = new THREE.Group(); root.add(dg); meshes.push(dg); ctx.decorate(dg, x, z, sx, sz, top, Object.assign({edgeTrees:true}, LVTHEME), Math.floor(x*7 + z*13 + 99), 0.55, 0); }
     const m = addMesh(new THREE.ConeGeometry(Math.max(sx, sz)*0.62, Math.max(sx, sz)*0.9, 7), clay('#b5a397'), V(x, top - 1 - Math.max(sx, sz)*0.45, z), eul(Math.PI, 0, 0)); m.castShadow = false;
   }
 
@@ -167,7 +170,7 @@ export async function createFall(ctx){
       clouds(14, 0, 25, 90);
       return {spawn:V(0, 1.3, -2), voidY:-14};
     }},
-    {name:'바람개비 섬', hint:'꿈 2 · 바람개비 섬', sky:'#f7c6d9', build(N){
+    {name:'바람개비 섬', deco:{leaf:['#ffafcc','#ffc8dd','#cdb4db'], grass:'#95d5b2'}, sky:'#f7c6d9', build(N){
       island(0, 0, 12, 12, 0, PAL.floor); cps.push({zn:zone(-6,-1,-6, 6,6,6), at:V(0, 1.3, 0)});
       sign(0, 2.6, -3.5, `꿈 2 · ${N}명`);
       // swing ropes over a drop
@@ -206,7 +209,7 @@ export async function createFall(ctx){
       clouds(14, 0, 30, 90);
       return {spawn:V(0, 1.3, -2), voidY:-14};
     }},
-    {name:'공사장', sky:'#ffd6a5', build(N){
+    {name:'공사장', deco:{kind:'pine', leaf:['#6a994e','#a7c957'], grass:'#a3b18a'}, sky:'#ffd6a5', build(N){
       island(0, 0, 14, 12, 0, PAL.floor); cps.push({zn:zone(-7,-1,-6, 7,6,6), at:V(0, 1.3, -2)});
       // counterweight elevator: A goes down when heavier, B rises to the ledge
       elevator('el', [-8.5, 2.5], [8.5, 8.5], 0.3, 4.8);
@@ -233,7 +236,7 @@ export async function createFall(ctx){
       clouds(14, 0, 25, 90);
       return {spawn:V(0, 1.3, -4), voidY:-14};
     }},
-    {name:'장난감 성', sky:'#cdb4db', build(N){
+    {name:'장난감 성', deco:{kind:'mush', grass:'#80ed99'}, sky:'#cdb4db', build(N){
       island(0, 0, 14, 10, 0, PAL.floor); cps.push({zn:zone(-7,-1,-5, 7,6,5), at:V(0, 1.3, -2)});
       // drawbridge: two plates far apart
       plate('pa', -5.5, 0, 3, 1); plate('pb', 5.5, 0, 3, 1);
@@ -336,7 +339,7 @@ export async function createFall(ctx){
     clearAll(); lvIdx = i;
     world = new RAPIER.World({x:0, y:-G, z:0}); world.timestep = DT;
     ground = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    const def = LEVELS[i]; L = def.build.call(def, ctx.humanCount()); L.exit = def.exit; L.def = def;
+    const def = LEVELS[i]; LVTHEME = def.deco || {}; L = def.build.call(def, ctx.humanCount()); L.exit = def.exit; L.def = def;
     ctx.setSky(def.sky);
     bob = makeMe();
     for (const pl of ctx.players()) if (pl.id !== ctx.myId() && !pl.bot) remote[pl.id] = makeRemote(pl.id);
